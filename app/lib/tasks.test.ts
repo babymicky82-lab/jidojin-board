@@ -1,0 +1,64 @@
+// 핵심 규칙 테스트: npm test (node 내장 테스트 실행기)
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { applyTemplates, carryOver, ensureDay, fixedTasksFor, type FixedTemplate, type Task } from "./tasks.ts";
+
+let n = 0;
+const id = () => `t${n++}`;
+
+// 2026-12-14는 월요일, 2026-12-19는 토요일
+const MON = "2026-12-14";
+const TUE = "2026-12-15";
+const WED = "2026-12-16";
+const SAT = "2026-12-19";
+
+const tpl = (over: Partial<FixedTemplate>): FixedTemplate => ({
+  id: "a",
+  section: "수업",
+  slot: "선수단 7:00 - 8:00",
+  content: "지정음원 반복 연습",
+  assignee: "김코치",
+  weekdays: [1, 2, 3, 4, 5],
+  ...over,
+});
+
+test("고른 요일에만 고정 업무가 만들어진다", () => {
+  const fixed = [tpl({ id: "a" }), tpl({ id: "b", weekdays: [6] })];
+  assert.deepEqual(fixedTasksFor(fixed, MON, id).map((t) => t.templateId), ["a"]);
+  assert.deepEqual(fixedTasksFor(fixed, SAT, id).map((t) => t.templateId), ["b"]);
+});
+
+test("한 번 만든 날은 고정 업무가 바뀌어도 다시 만들지 않는다", () => {
+  const s = ensureDay({ tasks: [], generated: [], fixed: [tpl({})] }, MON, id);
+  assert.equal(s.tasks.length, 1);
+  const again = ensureDay({ ...s, fixed: [tpl({}), tpl({ id: "b" })] }, MON, id);
+  assert.equal(again.tasks.length, 1);
+});
+
+test("고정 업무를 바꾸면 내일 이후 날짜에만 반영되고, 체크한 업무는 남는다", () => {
+  const old = [tpl({ id: "a" })];
+  const tasks: Task[] = [
+    ...fixedTasksFor(old, TUE, id), // 오늘
+    ...fixedTasksFor(old, WED, id), // 내일 (이미 열어 봄)
+  ];
+  const next = [tpl({ id: "a", content: "바뀐 내용" }), tpl({ id: "c", content: "새 업무" })];
+  const out = applyTemplates(tasks, [TUE, WED], next, TUE, id);
+
+  assert.deepEqual(out.filter((t) => t.date === TUE).map((t) => t.content), ["지정음원 반복 연습"]);
+  assert.deepEqual(out.filter((t) => t.date === WED).map((t) => t.content).sort(), ["바뀐 내용", "새 업무"]);
+
+  // 내일 업무에 이미 보고가 들어가 있으면 그 업무는 지우지 않는다
+  const reported = tasks.map((t) => (t.date === WED ? { ...t, report: "미리 보고" } : t));
+  const out2 = applyTemplates(reported, [TUE, WED], next, TUE, id);
+  assert.deepEqual(out2.filter((t) => t.date === WED).map((t) => t.content).sort(), ["새 업무", "지정음원 반복 연습"]);
+});
+
+test("완료되지 않은 지난 업무는 반복 체크 목록에 남는다", () => {
+  const [a, b] = fixedTasksFor([tpl({ id: "a" }), tpl({ id: "b" })], MON, id);
+  const done = { ...a, doneAt: new Date(2026, 11, 14, 19).toISOString() };
+  assert.deepEqual(carryOver([done, b], TUE).map((t) => t.templateId), ["b"]);
+  // 다음 날 완료한 업무는 그날 화면에서는 반복 체크에 (완료 표시로) 보인다
+  const lateDone = { ...b, doneAt: new Date(2026, 11, 15, 10).toISOString() };
+  assert.equal(carryOver([lateDone], TUE).length, 1);
+  assert.equal(carryOver([lateDone], WED).length, 0);
+});

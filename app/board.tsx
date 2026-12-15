@@ -5,62 +5,40 @@ import Consults, { type Consult, type TrainingLog } from "./consults";
 import type { Student } from "./students";
 import Schedule from "./schedule";
 import Competitions, { COMPETITION_KEY } from "./competitions";
+import FixedTasks from "./fixed-tasks";
+import {
+  DEFAULT_FIXED,
+  SECTIONS,
+  WEEK,
+  addDays,
+  applyTemplates,
+  carryOver,
+  daysBetween,
+  ensureDay,
+  fixedTasksFor,
+  fromKey,
+  newId,
+  pad,
+  toKey,
+  type FixedTemplate,
+  type Section,
+  type Task,
+} from "./lib/tasks";
 
 // ── 데이터 모양 ────────────────────────────────────────────
-type Section = "수업" | "홍보·마케팅";
-type Kind = "고정" | "추가";
-
-type Task = {
-  id: string;
-  date: string; // YYYY-MM-DD, 업무가 처음 생긴 날
-  section: Section;
-  slot: string; // 반·시간 또는 채널
-  content: string;
-  assignee: string;
-  kind: Kind;
-  doneAt?: string; // 실장이 완료 체크한 시각 (ISO)
-  report?: string; // 미완료 시 전화 보고 내용
-};
-
 type BoardState = {
   tasks: Task[];
   notes: Record<string, string>; // 날짜별 특이사항
   generated: string[]; // 고정 업무를 이미 만든 날짜
+  fixed: FixedTemplate[]; // 실장이 관리하는 고정 업무
   consults: Consult[]; // 선수단 단원·학부모 상담 기록
   logs: TrainingLog[]; // 단원 운동일지
   students: Student[]; // 단원 정보
 };
 
 const STORAGE_KEY = "jidojin-board-v1";
-const SECTIONS: Section[] = ["수업", "홍보·마케팅"];
 const ASSIGNEES = ["이감독", "김코치", "이감독, 김코치"];
 
-// 매일 반복되는 고정 업무 (시안용 예시)
-const FIXED: Omit<Task, "id" | "date" | "kind">[] = [
-  { section: "수업", slot: "주니어시범단 5:30 - 6:00", content: "회전발차기 축 만들기", assignee: "이감독" },
-  { section: "수업", slot: "주니어시범단·선수단 6:00 - 7:00", content: "턴차기 회전발 기본기", assignee: "이감독, 김코치" },
-  { section: "수업", slot: "선수단 7:00 - 8:00", content: "지정음원 반복 연습", assignee: "이감독, 김코치" },
-  { section: "수업", slot: "선수단 8:00 - 9:00", content: "본인 지정 연결기 반복 훈련", assignee: "이감독, 김코치" },
-  { section: "수업", slot: "예비 고3·성인부 9:00 - 10:00", content: "고려품새 기본·집중 훈련", assignee: "김코치" },
-  { section: "홍보·마케팅", slot: "SNS 선수단", content: "훈련 편집 영상 업로드", assignee: "김코치" },
-  { section: "홍보·마케팅", slot: "SNS 시범단", content: "시범단 영상 업로드", assignee: "이감독" },
-];
-
-// ── 날짜 도우미 ────────────────────────────────────────────
-const pad = (n: number) => String(n).padStart(2, "0");
-const toKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const fromKey = (k: string) => {
-  const [y, m, d] = k.split("-").map(Number);
-  return new Date(y, m - 1, d);
-};
-const addDays = (k: string, n: number) => {
-  const d = fromKey(k);
-  d.setDate(d.getDate() + n);
-  return toKey(d);
-};
-const daysBetween = (a: string, b: string) =>
-  Math.round((fromKey(b).getTime() - fromKey(a).getTime()) / 86400000);
-const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 const labelDate = (k: string) => {
   const d = fromKey(k);
   return `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEK[d.getDay()]})`;
@@ -70,16 +48,12 @@ const stamp = (iso: string) => {
   return `${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-let seq = 0;
-const newId = () => `${Date.now().toString(36)}-${(seq++).toString(36)}`;
-
-const fixedFor = (date: string): Task[] =>
-  FIXED.map((f) => ({ ...f, id: newId(), date, kind: "고정" }));
-
 // 처음 열었을 때 보여 줄 예시: 어제 업무 중 하나는 미완료로 남겨 반복 체크를 보여 준다
+// (예시가 주말에도 보이도록 첫 이틀은 요일과 상관없이 고정 업무를 모두 넣는다)
 function seed(today: string): BoardState {
   const y = addDays(today, -1);
-  const yTasks: Task[] = fixedFor(y).map((t, i): Task => {
+  const everyDay = DEFAULT_FIXED.map((f) => ({ ...f, weekdays: [0, 1, 2, 3, 4, 5, 6] }));
+  const yTasks: Task[] = fixedTasksFor(everyDay, y).map((t, i): Task => {
     const done = new Date(fromKey(y));
     done.setHours(18 + Math.floor(i / 2), (i * 13) % 60);
     if (i === 4) return { ...t, report: "회원 상담이 길어져 진행 못 함 (전화 보고)" };
@@ -95,9 +69,10 @@ function seed(today: string): BoardState {
     kind: "추가",
   });
   return {
-    tasks: [...yTasks, ...fixedFor(today)],
+    tasks: [...yTasks, ...fixedTasksFor(everyDay, today)],
     notes: { [y]: "선발전 대비 연습 일정 학부모 공지 필요" },
     generated: [y, today],
+    fixed: DEFAULT_FIXED,
     consults: [
       {
         id: newId(),
@@ -135,18 +110,19 @@ function seed(today: string): BoardState {
   };
 }
 
-function ensureDay(s: BoardState, day: string): BoardState {
-  if (s.generated.includes(day)) return s;
-  return { ...s, tasks: [...s.tasks, ...fixedFor(day)], generated: [...s.generated, day] };
-}
-
 function load(today: string): BoardState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const saved = JSON.parse(raw) as BoardState;
       return ensureDay(
-        { ...saved, consults: saved.consults ?? [], logs: saved.logs ?? [], students: saved.students ?? [] },
+        {
+          ...saved,
+          fixed: saved.fixed ?? DEFAULT_FIXED, // 고정 업무 관리가 생기기 전에 저장된 데이터
+          consults: saved.consults ?? [],
+          logs: saved.logs ?? [],
+          students: saved.students ?? [],
+        },
         today,
       );
     }
@@ -162,6 +138,7 @@ export default function Board() {
   const [reportingId, setReportingId] = useState<string | null>(null);
   const [reportText, setReportText] = useState("");
   const [showAdd, setShowAdd] = useState(false);
+  const [showFixed, setShowFixed] = useState(false);
   const [tab, setTab] = useState<"board" | "schedule" | "competitions">("board");
   const [scheduleKey, setScheduleKey] = useState(0);
 
@@ -178,9 +155,7 @@ export default function Board() {
   };
 
   const dayTasks = board.tasks.filter((t) => t.date === view);
-  const carry = board.tasks
-    .filter((t) => t.date < view && !doneBefore(t, view))
-    .sort((a, b) => a.date.localeCompare(b.date));
+  const carry = carryOver(board.tasks, view);
   const doneCount = dayTasks.filter((t) => t.doneAt).length;
 
   const update = (id: string, patch: Partial<Task>) =>
@@ -215,6 +190,10 @@ export default function Board() {
     setState((s) => ({ ...s, tasks: [...s.tasks, task] }));
     setShowAdd(false);
   };
+
+  // 고정 업무를 바꾸면 내일 이후로 이미 열어 둔 날짜에도 바로 반영한다
+  const saveFixed = (next: FixedTemplate[]) =>
+    setState((s) => ({ ...s, fixed: next, tasks: applyTemplates(s.tasks, s.generated, next, today) }));
 
   const resetDemo = () => {
     if (!confirm("예시 데이터로 처음부터 다시 시작할까요? 지금까지 체크한 내용이 지워집니다.")) return;
@@ -443,14 +422,38 @@ export default function Board() {
         <section className="panel">
           <div className="flex items-center justify-between px-4 pt-3 pb-2">
             <h2 className="font-display text-xl">하루 업무와 진행 상황</h2>
-            <button
-              onClick={() => setShowAdd((v) => !v)}
-              aria-expanded={showAdd}
-              className="rounded-[2px] bg-ink px-3 py-1.5 text-sm font-semibold text-paper hover:bg-chung"
-            >
-              {showAdd ? "닫기" : "+ 추가 지시"}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => {
+                  setShowFixed((v) => !v);
+                  setShowAdd(false);
+                }}
+                aria-expanded={showFixed}
+                className="rounded-[2px] px-3 py-1.5 text-sm font-semibold text-chung hover:bg-chung-soft"
+              >
+                고정 업무 관리
+              </button>
+              <button
+                onClick={() => {
+                  setShowAdd((v) => !v);
+                  setShowFixed(false);
+                }}
+                aria-expanded={showAdd}
+                className="rounded-[2px] bg-ink px-3 py-1.5 text-sm font-semibold text-paper hover:bg-chung"
+              >
+                {showAdd ? "닫기" : "+ 추가 지시"}
+              </button>
+            </div>
           </div>
+
+          {showFixed && (
+            <FixedTasks
+              templates={board.fixed}
+              assignees={ASSIGNEES}
+              onChange={saveFixed}
+              onClose={() => setShowFixed(false)}
+            />
+          )}
 
           {showAdd && (
             <form action={addTask} className="flex flex-wrap items-end gap-2 border-y border-line bg-mat px-4 py-3 text-sm">
@@ -570,11 +573,6 @@ export default function Board() {
       </main>
     </div>
   );
-}
-
-// 지난 날짜를 보는 중이라면, 그날 이전에 이미 완료된 업무는 반복 체크에서 뺀다
-function doneBefore(t: Task, view: string) {
-  return !!t.doneAt && toKey(new Date(t.doneAt)) < view;
 }
 
 // 보고 있는 날짜에 체크하면 그 날짜의 현재 시각으로 기록한다 (시안에서 날짜 이동 테스트용)

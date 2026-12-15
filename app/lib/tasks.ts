@@ -1,0 +1,128 @@
+// 업무보드의 계산 규칙 모음. 화면 코드와 분리해 테스트할 수 있게 한다.
+// (node 내장 테스트가 그대로 읽을 수 있도록 enum 같은 TS 전용 문법은 쓰지 않는다)
+
+export type Section = "수업" | "홍보·마케팅";
+export type Kind = "고정" | "추가";
+
+export type Task = {
+  id: string;
+  date: string; // YYYY-MM-DD, 업무가 처음 생긴 날
+  section: Section;
+  slot: string; // 반·시간 또는 채널
+  content: string;
+  assignee: string;
+  kind: Kind;
+  templateId?: string; // 고정 업무라면 어느 고정 업무에서 만들어졌는지
+  doneAt?: string; // 실장이 완료 체크한 시각 (ISO)
+  report?: string; // 미완료 시 전화 보고 내용
+};
+
+// 실장이 관리하는 고정 업무 한 줄. 고른 요일마다 그날의 업무로 만들어진다.
+export type FixedTemplate = {
+  id: string;
+  section: Section;
+  slot: string;
+  content: string;
+  assignee: string;
+  weekdays: number[]; // 0=일 … 6=토
+};
+
+export const SECTIONS: Section[] = ["수업", "홍보·마케팅"];
+export const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
+// 요일 고르기 버튼은 월요일부터 보여 준다
+export const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
+const WEEKDAYS = [1, 2, 3, 4, 5];
+
+// 처음 쓰는 사람을 위한 예시 고정 업무
+export const DEFAULT_FIXED: FixedTemplate[] = [
+  { id: "f1", section: "수업", slot: "주니어시범단 5:30 - 6:00", content: "회전발차기 축 만들기", assignee: "이감독", weekdays: WEEKDAYS },
+  { id: "f2", section: "수업", slot: "주니어시범단·선수단 6:00 - 7:00", content: "턴차기 회전발 기본기", assignee: "이감독, 김코치", weekdays: WEEKDAYS },
+  { id: "f3", section: "수업", slot: "선수단 7:00 - 8:00", content: "지정음원 반복 연습", assignee: "이감독, 김코치", weekdays: WEEKDAYS },
+  { id: "f4", section: "수업", slot: "선수단 8:00 - 9:00", content: "본인 지정 연결기 반복 훈련", assignee: "이감독, 김코치", weekdays: WEEKDAYS },
+  { id: "f5", section: "수업", slot: "예비 고3·성인부 9:00 - 10:00", content: "고려품새 기본·집중 훈련", assignee: "김코치", weekdays: WEEKDAYS },
+  { id: "f6", section: "홍보·마케팅", slot: "SNS 선수단", content: "훈련 편집 영상 업로드", assignee: "김코치", weekdays: WEEKDAYS },
+  { id: "f7", section: "홍보·마케팅", slot: "SNS 시범단", content: "시범단 영상 업로드", assignee: "이감독", weekdays: WEEKDAYS },
+];
+
+// ── 날짜 도우미 ────────────────────────────────────────────
+export const pad = (n: number) => String(n).padStart(2, "0");
+export const toKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const fromKey = (k: string) => {
+  const [y, m, d] = k.split("-").map(Number);
+  return new Date(y, m - 1, d);
+};
+export const addDays = (k: string, n: number) => {
+  const d = fromKey(k);
+  d.setDate(d.getDate() + n);
+  return toKey(d);
+};
+export const daysBetween = (a: string, b: string) =>
+  Math.round((fromKey(b).getTime() - fromKey(a).getTime()) / 86400000);
+
+let seq = 0;
+export const newId = () => `${Date.now().toString(36)}-${(seq++).toString(36)}`;
+
+// ── 규칙 ─────────────────────────────────────────────────
+
+// 그날 요일에 해당하는 고정 업무를 그날의 업무로 만든다
+export function fixedTasksFor(templates: FixedTemplate[], date: string, makeId = newId): Task[] {
+  const day = fromKey(date).getDay();
+  return templates
+    .filter((f) => f.weekdays.includes(day))
+    .map((f) => ({
+      id: makeId(),
+      date,
+      section: f.section,
+      slot: f.slot,
+      content: f.content,
+      assignee: f.assignee,
+      kind: "고정",
+      templateId: f.id,
+    }));
+}
+
+type DayState = { tasks: Task[]; generated: string[]; fixed: FixedTemplate[] };
+
+// 그날 고정 업무를 아직 만들지 않았으면 만든다. 한 번 만든 날은 다시 건드리지 않는다.
+export function ensureDay<S extends DayState>(s: S, day: string, makeId = newId): S {
+  if (s.generated.includes(day)) return s;
+  return { ...s, tasks: [...s.tasks, ...fixedTasksFor(s.fixed, day, makeId)], generated: [...s.generated, day] };
+}
+
+// 고정 업무를 바꾼 뒤, 내일 이후로 이미 만들어 둔 날짜에 바뀐 내용을 반영한다.
+// 오늘과 지난 날짜는 그대로 두고, 체크나 보고가 들어간 업무도 그대로 둔다.
+export function applyTemplates(
+  tasks: Task[],
+  generated: string[],
+  templates: FixedTemplate[],
+  today: string,
+  makeId = newId,
+): Task[] {
+  const future = generated.filter((d) => d > today);
+  if (!future.length) return tasks;
+  const untouched = (t: Task) => t.kind === "고정" && !t.doneAt && !t.report;
+  const kept = tasks.filter((t) => !(t.date > today && untouched(t)));
+  const added = future.flatMap((d) =>
+    fixedTasksFor(templates, d, makeId).filter(
+      (n) => !kept.some((t) => t.date === d && t.templateId === n.templateId),
+    ),
+  );
+  return [...kept, ...added];
+}
+
+// 보고 있는 날짜 이전에 생겼고, 그날 이전에 완료되지 않은 업무 = 반복 체크 목록
+export function carryOver(tasks: Task[], view: string): Task[] {
+  return tasks
+    .filter((t) => t.date < view && !(t.doneAt && toKey(new Date(t.doneAt)) < view))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// 요일 목록을 사람이 읽는 말로: 월~금, 매일, 월·수·금
+export function weekdayLabel(days: number[]): string {
+  const set = new Set(days);
+  if (set.size === 7) return "매일";
+  if (set.size === 0) return "요일 없음";
+  if (set.size === 5 && WEEKDAYS.every((d) => set.has(d))) return "월~금";
+  if (set.size === 6 && !set.has(0)) return "월~토";
+  return WEEK_ORDER.filter((d) => set.has(d)).map((d) => WEEK[d]).join("·");
+}
