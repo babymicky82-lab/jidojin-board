@@ -9,6 +9,8 @@ import FixedTasks from "./fixed-tasks";
 import { saveStudent } from "./lib/students";
 import { asRecord, listOr, loadSaved, objectOr, type Loaded } from "./lib/storage";
 import StorageWarning from "./storage-warning";
+import Classes from "./classes";
+import type { ClassProgram, ClassRecord } from "./lib/classes";
 import {
   DEFAULT_FIXED,
   SECTIONS,
@@ -39,10 +41,19 @@ type BoardState = {
   consults: Consult[]; // 선수단 단원·학부모 상담 기록
   logs: TrainingLog[]; // 단원 운동일지
   students: Student[]; // 단원 정보
+  programs: ClassProgram[]; // 수업 체크할 수업 (위버지니어스·스킬업 등)
+  classRecords: ClassRecord[]; // 날짜별 수업 출석·지각·결석
 };
 
 const STORAGE_KEY = "jidojin-board-v1";
 const ASSIGNEES = ["이감독", "허코치", "이감독, 허코치"];
+const STAFF = ["이감독", "허코치"]; // 수업 담당 지도진 선택지
+
+// 처음 보여 줄 수업 예시 (요일·시간·신청 단원은 '수업 관리'에서 바꾼다)
+const DEFAULT_PROGRAMS: ClassProgram[] = [
+  { id: "p1", name: "위버지니어스", weekdays: [1, 3, 5], time: "16:00 - 16:50", staff: "이감독", students: ["예시 단원", "예시 단원2", "예시 단원3"] },
+  { id: "p2", name: "스킬업", weekdays: [2, 4], time: "17:00 - 17:50", staff: "허코치", students: ["예시 단원", "예시 단원4", "예시 단원5"] },
+];
 
 const labelDate = (k: string) => {
   const d = fromKey(k);
@@ -113,6 +124,8 @@ function seed(today: string): BoardState {
         medical: "12/10 정형외과, 발목 염좌 · 2주 점프 금지",
       },
     ],
+    programs: DEFAULT_PROGRAMS,
+    classRecords: [],
   };
 }
 
@@ -135,6 +148,8 @@ function load(today: string): Loaded<BoardState> {
           consults: listOr<Consult>(saved.consults),
           logs: listOr<TrainingLog>(saved.logs),
           students: listOr<Student>(saved.students),
+          programs: listOr<ClassProgram>(saved.programs, DEFAULT_PROGRAMS), // 수업 체크가 생기기 전에 저장된 데이터
+          classRecords: listOr<ClassRecord>(saved.classRecords),
         },
         today,
       );
@@ -229,7 +244,7 @@ export default function Board() {
     // 되돌릴 수 없으므로 지워지는 것을 모두 알리고, 직접 "지우기"를 입력해야 진행한다
     const typed = prompt(
       "이 브라우저에 저장된 모든 기록이 지워지고 예시 데이터로 바뀝니다. 되돌릴 수 없습니다.\n\n" +
-        "지워지는 것: 업무 체크·미완료 보고·특이사항, 고정 업무, 단원 정보(사진·연락처 포함), 상담 기록, 운동일지, 일정·계획, 대회 기록\n\n" +
+        "지워지는 것: 업무 체크·미완료 보고·특이사항, 고정 업무, 단원 정보(사진·연락처 포함), 수업 출석, 상담 기록, 운동일지, 일정·계획, 대회 기록\n\n" +
         "계속하려면 아래에 지우기 라고 입력하세요.",
     );
     if (typed?.trim() !== "지우기") return;
@@ -586,6 +601,17 @@ export default function Board() {
             </table>
           </div>
         </section>
+
+        <Classes
+          view={view}
+          programs={board.programs}
+          records={board.classRecords}
+          staffList={STAFF}
+          studentNames={board.students.map((s) => s.name)}
+          now={() => checkTime(view)}
+          onPrograms={(programs) => setState((s) => ({ ...s, programs }))}
+          onRecords={(classRecords) => setState((s) => ({ ...s, classRecords }))}
+        />
 
         <Consults
           view={view}
