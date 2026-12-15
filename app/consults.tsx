@@ -30,7 +30,7 @@ export type TrainingLog = {
 };
 
 const TARGETS: ConsultTarget[] = ["선수단 단원", "학부모"];
-const STAFF = ["실장", "이감독", "김코치"];
+const STAFF = ["실장", "이감독", "허코치"];
 const CONDITIONS: Condition[] = ["좋음", "보통", "나쁨"];
 const CONDITION_STYLE: Record<Condition, string> = {
   좋음: "bg-chung-soft text-chung-deep",

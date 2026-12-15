@@ -17,7 +17,7 @@ const tpl = (over: Partial<FixedTemplate>): FixedTemplate => ({
   section: "수업",
   slot: "선수단 7:00 - 8:00",
   content: "지정음원 반복 연습",
-  assignee: "김코치",
+  assignee: "허코치",
   weekdays: [1, 2, 3, 4, 5],
   ...over,
 });

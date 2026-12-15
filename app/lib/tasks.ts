@@ -36,11 +36,11 @@ const WEEKDAYS = [1, 2, 3, 4, 5];
 // 처음 쓰는 사람을 위한 예시 고정 업무
 export const DEFAULT_FIXED: FixedTemplate[] = [
   { id: "f1", section: "수업", slot: "주니어시범단 5:30 - 6:00", content: "회전발차기 축 만들기", assignee: "이감독", weekdays: WEEKDAYS },
-  { id: "f2", section: "수업", slot: "주니어시범단·선수단 6:00 - 7:00", content: "턴차기 회전발 기본기", assignee: "이감독, 김코치", weekdays: WEEKDAYS },
-  { id: "f3", section: "수업", slot: "선수단 7:00 - 8:00", content: "지정음원 반복 연습", assignee: "이감독, 김코치", weekdays: WEEKDAYS },
-  { id: "f4", section: "수업", slot: "선수단 8:00 - 9:00", content: "본인 지정 연결기 반복 훈련", assignee: "이감독, 김코치", weekdays: WEEKDAYS },
-  { id: "f5", section: "수업", slot: "예비 고3·성인부 9:00 - 10:00", content: "고려품새 기본·집중 훈련", assignee: "김코치", weekdays: WEEKDAYS },
-  { id: "f6", section: "홍보·마케팅", slot: "SNS 선수단", content: "훈련 편집 영상 업로드", assignee: "김코치", weekdays: WEEKDAYS },
+  { id: "f2", section: "수업", slot: "주니어시범단·선수단 6:00 - 7:00", content: "턴차기 회전발 기본기", assignee: "이감독, 허코치", weekdays: WEEKDAYS },
+  { id: "f3", section: "수업", slot: "선수단 7:00 - 8:00", content: "지정음원 반복 연습", assignee: "이감독, 허코치", weekdays: WEEKDAYS },
+  { id: "f4", section: "수업", slot: "선수단 8:00 - 9:00", content: "본인 지정 연결기 반복 훈련", assignee: "이감독, 허코치", weekdays: WEEKDAYS },
+  { id: "f5", section: "수업", slot: "예비 고3·성인부 9:00 - 10:00", content: "고려품새 기본·집중 훈련", assignee: "허코치", weekdays: WEEKDAYS },
+  { id: "f6", section: "홍보·마케팅", slot: "SNS 선수단", content: "훈련 편집 영상 업로드", assignee: "허코치", weekdays: WEEKDAYS },
   { id: "f7", section: "홍보·마케팅", slot: "SNS 시범단", content: "시범단 영상 업로드", assignee: "이감독", weekdays: WEEKDAYS },
 ];
 

@@ -42,7 +42,7 @@ type BoardState = {
 };
 
 const STORAGE_KEY = "jidojin-board-v1";
-const ASSIGNEES = ["이감독", "김코치", "이감독, 김코치"];
+const ASSIGNEES = ["이감독", "허코치", "이감독, 허코치"];
 
 const labelDate = (k: string) => {
   const d = fromKey(k);
@@ -96,7 +96,7 @@ function seed(today: string): BoardState {
         id: newId(),
         date: y,
         name: "예시 단원",
-        writer: "김코치",
+        writer: "허코치",
         condition: "좋음",
         content: "턴차기 720도 20회, 지정음원 연결 3세트",
         memo: "900도 착지 성공 3/10",
