@@ -29,11 +29,11 @@ export type Competition = {
 export const COMPETITION_KEY = "jidojin-competitions-v1";
 const MEDALS: Medal[] = ["금", "은", "동", "입상", "참가"];
 const MEDAL_STYLE: Record<Medal, string> = {
-  금: "bg-yellow-300 text-yellow-900",
-  은: "bg-slate-300 text-slate-800",
-  동: "bg-orange-300 text-orange-900",
-  입상: "bg-indigo-100 text-indigo-800",
-  참가: "bg-slate-100 text-slate-600",
+  금: "bg-gold text-ink",
+  은: "bg-silver text-ink",
+  동: "bg-bronze text-ink",
+  입상: "bg-chung-soft text-chung-deep",
+  참가: "bg-mat text-mute",
 };
 
 // ── 날짜 도우미 ────────────────────────────────────────────
@@ -52,9 +52,9 @@ const period = (c: Competition) =>
   c.end && c.end !== c.start ? `${dayLabel(c.start)} ~ ${dayLabel(c.end)}` : dayLabel(c.start);
 const dday = (c: Competition, today: string) => {
   const diff = Math.round((fromKey(c.start).getTime() - fromKey(today).getTime()) / 86400000);
-  if (today >= c.start && today <= (c.end ?? c.start)) return { label: "진행 중", style: "bg-red-600 text-white" };
-  if (diff > 0) return { label: `D-${diff}`, style: diff <= 14 ? "bg-red-100 text-red-700" : "bg-slate-100 text-slate-600" };
-  return { label: "종료", style: "bg-slate-200 text-slate-500" };
+  if (today >= c.start && today <= (c.end ?? c.start)) return { label: "진행 중", style: "bg-hong text-paper" };
+  if (diff > 0) return { label: `D-${diff}`, style: diff <= 14 ? "bg-hong-soft text-hong-deep" : "bg-mat text-mute" };
+  return { label: "종료", style: "bg-line text-mute" };
 };
 
 let seq = 0;
@@ -170,70 +170,70 @@ export default function Competitions({ studentNames }: { studentNames: string[] 
 
   return (
     <main className="mx-auto max-w-5xl space-y-4 px-4 py-6">
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white px-4 py-3 shadow-sm">
+      <section className="flex flex-wrap items-center justify-between gap-3 panel px-4 py-3">
         <div className="flex items-center gap-2">
-          <button onClick={() => setYear(year - 1)} className="rounded border px-2 py-1 hover:bg-slate-50">
+          <button onClick={() => setYear(year - 1)} className="h-8 w-8 rounded-[2px] hover:bg-ink hover:text-paper">
             ◀
           </button>
-          <h1 className="min-w-36 text-center text-lg font-bold">{year}년 대회</h1>
-          <button onClick={() => setYear(year + 1)} className="rounded border px-2 py-1 hover:bg-slate-50">
+          <h1 className="min-w-36 text-center font-display text-2xl tracking-tight">{year}년 대회</h1>
+          <button onClick={() => setYear(year + 1)} className="h-8 w-8 rounded-[2px] hover:bg-ink hover:text-paper">
             ▶
           </button>
         </div>
         <div className="flex items-center gap-3 text-sm">
-          <span className="text-slate-500">대회 {ofYear.length}개</span>
+          <span className="text-mute">대회 {ofYear.length}개</span>
           {tally.map(({ m, n }) => (
             <span key={m} className={`rounded px-2 py-0.5 font-bold ${MEDAL_STYLE[m]}`}>
               {m} {n}
             </span>
           ))}
         </div>
-        <button onClick={() => setEditing(editing === "new" ? null : "new")} className="rounded-md bg-red-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-700">
+        <button onClick={() => setEditing(editing === "new" ? null : "new")} className="rounded-[2px] bg-ink px-3 py-1.5 text-sm font-semibold text-paper hover:bg-hong">
           + 대회 등록
         </button>
       </section>
 
       {editing && (
-        <form key={e?.id ?? "new"} action={save} className="grid gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm sm:grid-cols-4">
+        <form key={e?.id ?? "new"} action={save} className="grid gap-2 rounded-sm border-t-[3px] border-hong bg-paper p-3 text-sm sm:grid-cols-4">
           <b className="sm:col-span-4">{e ? `"${e.name}" 수정` : "새 대회 등록"}</b>
           <label className="flex flex-col gap-1 sm:col-span-2">
             대회 이름
-            <input name="name" required defaultValue={e?.name} placeholder="예: 전국 품새 대회" className="rounded border px-2 py-1" />
+            <input name="name" required defaultValue={e?.name} placeholder="예: 전국 품새 대회" className="field" />
           </label>
           <label className="flex flex-col gap-1">
             시작일
-            <input name="start" type="date" required defaultValue={e?.start} className="rounded border px-2 py-1" />
+            <input name="start" type="date" required defaultValue={e?.start} className="field" />
           </label>
           <label className="flex flex-col gap-1">
             종료일 (선택)
-            <input name="end" type="date" defaultValue={e?.end} className="rounded border px-2 py-1" />
+            <input name="end" type="date" defaultValue={e?.end} className="field" />
           </label>
           <label className="flex flex-col gap-1 sm:col-span-4">
             장소
-            <input name="place" defaultValue={e?.place} placeholder="예: OO체육관 (OO시)" className="rounded border px-2 py-1" />
+            <input name="place" defaultValue={e?.place} placeholder="예: OO체육관 (OO시)" className="field" />
           </label>
           <label className="flex flex-col gap-1 sm:col-span-2">
             숙소
-            <textarea name="lodging" rows={2} defaultValue={e?.lodging} placeholder="숙소 이름 · 방 배정 · 체크인 시간 · 연락처" className="rounded border px-2 py-1" />
+            <textarea name="lodging" rows={2} defaultValue={e?.lodging} placeholder="숙소 이름 · 방 배정 · 체크인 시간 · 연락처" className="field" />
           </label>
           <label className="flex flex-col gap-1 sm:col-span-2">
             식사
-            <textarea name="meals" rows={2} defaultValue={e?.meals} placeholder="날짜별 아침·점심·저녁 계획, 도시락 주문" className="rounded border px-2 py-1" />
+            <textarea name="meals" rows={2} defaultValue={e?.meals} placeholder="날짜별 아침·점심·저녁 계획, 도시락 주문" className="field" />
           </label>
           <label className="flex flex-col gap-1 sm:col-span-3">
             메모 (선택)
-            <input name="memo" defaultValue={e?.memo} placeholder="예: 출발 시간·차량, 준비물" className="rounded border px-2 py-1" />
+            <input name="memo" defaultValue={e?.memo} placeholder="예: 출발 시간·차량, 준비물" className="field" />
           </label>
           <div className="flex items-end gap-2">
-            <button type="button" onClick={() => setEditing(null)} className="rounded px-3 py-1.5 text-slate-500">
+            <button type="button" onClick={() => setEditing(null)} className="rounded px-3 py-1.5 text-mute">
               취소
             </button>
-            <button className="flex-1 rounded bg-red-600 px-3 py-1.5 font-semibold text-white">저장</button>
+            <button className="flex-1 rounded-[2px] bg-chung px-3 py-1.5 font-semibold text-paper">저장</button>
           </div>
         </form>
       )}
 
-      {ofYear.length === 0 && <p className="rounded-lg bg-white p-6 text-center text-sm text-slate-400">{year}년에 등록된 대회가 없습니다.</p>}
+      {ofYear.length === 0 && <p className="panel p-6 text-center text-sm text-mute">{year}년에 등록된 대회가 없습니다.</p>}
 
       <datalist id="competition-students">
         {studentNames.map((n) => (
@@ -243,48 +243,48 @@ export default function Competitions({ studentNames }: { studentNames: string[] 
 
       {months.map((m) => (
         <section key={m}>
-          <h2 className="mb-2 text-base font-bold text-slate-700">{m + 1}월</h2>
+          <h2 className="mb-2 font-display text-xl">{m + 1}월</h2>
           <div className="space-y-3">
             {ofYear
               .filter((c) => fromKey(c.start).getMonth() === m)
               .map((c) => {
                 const dd = dday(c, today);
                 return (
-                  <article key={c.id} className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-                    <header className="flex flex-wrap items-center gap-2 border-b bg-slate-50 px-4 py-2">
+                  <article key={c.id} className="panel overflow-hidden">
+                    <header className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2.5">
                       <span className={`rounded px-1.5 py-0.5 text-xs font-bold ${dd.style}`}>{dd.label}</span>
-                      <h3 className="text-base font-bold">🏆 {c.name}</h3>
+                      <h3 className="text-base font-bold">{c.name}</h3>
                       <div className="ml-auto flex gap-3 text-xs">
-                        <button onClick={() => setEditing(c)} className="text-indigo-700 hover:underline">
+                        <button onClick={() => setEditing(c)} className="font-semibold text-chung hover:underline">
                           수정
                         </button>
-                        <button onClick={() => remove(c)} className="text-slate-400 hover:text-red-600">
+                        <button onClick={() => remove(c)} className="text-mute hover:text-hong">
                           삭제
                         </button>
                       </div>
                     </header>
 
                     <dl className="grid gap-x-4 gap-y-1.5 px-4 py-3 text-sm sm:grid-cols-[4.5rem_1fr]">
-                      <dt className="font-semibold text-slate-500">📅 기간</dt>
+                      <dt className="font-semibold text-mute">기간</dt>
                       <dd>{period(c)}</dd>
-                      <dt className="font-semibold text-slate-500">📍 장소</dt>
-                      <dd>{c.place || <span className="text-slate-300">미정</span>}</dd>
-                      <dt className="font-semibold text-slate-500">🏨 숙소</dt>
-                      <dd className="whitespace-pre-wrap">{c.lodging || <span className="text-slate-300">미정</span>}</dd>
-                      <dt className="font-semibold text-slate-500">🍱 식사</dt>
-                      <dd className="whitespace-pre-wrap">{c.meals || <span className="text-slate-300">미정</span>}</dd>
+                      <dt className="font-semibold text-mute">장소</dt>
+                      <dd>{c.place || <span className="text-mute/60">미정</span>}</dd>
+                      <dt className="font-semibold text-mute">숙소</dt>
+                      <dd className="whitespace-pre-wrap">{c.lodging || <span className="text-mute/60">미정</span>}</dd>
+                      <dt className="font-semibold text-mute">식사</dt>
+                      <dd className="whitespace-pre-wrap">{c.meals || <span className="text-mute/60">미정</span>}</dd>
                       {c.memo && (
                         <>
-                          <dt className="font-semibold text-slate-500">📝 메모</dt>
+                          <dt className="font-semibold text-mute">메모</dt>
                           <dd className="whitespace-pre-wrap">{c.memo}</dd>
                         </>
                       )}
                     </dl>
 
                     {/* 참가 단원 · 성적 */}
-                    <div className="border-t px-4 py-3">
+                    <div className="border-t border-line px-4 py-3">
                       <h4 className="mb-1.5 text-sm font-bold">
-                        👥 참가 단원 · 성적 ({c.participants.length}명
+                        참가 단원과 성적 ({c.participants.length}명
                         {c.participants.some((p) => !p.medal) && c.participants.length > 0
                           ? ` · 결과 전 ${c.participants.filter((p) => !p.medal).length}명`
                           : ""}
@@ -293,7 +293,7 @@ export default function Competitions({ studentNames }: { studentNames: string[] 
                       {c.participants.length > 0 && (
                         <table className="mb-2 w-full text-sm">
                           <thead>
-                            <tr className="border-b text-left text-xs text-slate-500">
+                            <tr className="border-b border-line text-left text-xs text-mute">
                               <th className="py-1 pr-2 font-semibold">이름</th>
                               <th className="py-1 pr-2 font-semibold">종목·부문</th>
                               <th className="py-1 pr-2 font-semibold">성적</th>
@@ -303,14 +303,14 @@ export default function Competitions({ studentNames }: { studentNames: string[] 
                           </thead>
                           <tbody>
                             {c.participants.map((p) => (
-                              <tr key={p.id} className="border-b last:border-0">
+                              <tr key={p.id} className="border-b border-line last:border-0">
                                 <td className="py-1 pr-2 font-semibold">{p.name}</td>
-                                <td className="py-1 pr-2 text-slate-600">{p.division}</td>
+                                <td className="py-1 pr-2 text-mute">{p.division}</td>
                                 <td className="py-1 pr-2">
                                   <select
                                     value={p.medal ?? ""}
                                     onChange={(ev) => updateParticipant(c.id, p.id, { medal: (ev.target.value || undefined) as Medal | undefined })}
-                                    className={`rounded px-1.5 py-0.5 text-xs font-bold ${p.medal ? MEDAL_STYLE[p.medal] : "border border-dashed border-slate-300 text-slate-400"}`}
+                                    className={`rounded px-1.5 py-0.5 text-xs font-bold ${p.medal ? MEDAL_STYLE[p.medal] : "border border-dashed border-line text-mute"}`}
                                   >
                                     <option value="">결과 전</option>
                                     {MEDALS.map((m) => (
@@ -325,13 +325,13 @@ export default function Competitions({ studentNames }: { studentNames: string[] 
                                     value={p.note ?? ""}
                                     onChange={(ev) => updateParticipant(c.id, p.id, { note: ev.target.value || undefined })}
                                     placeholder="예: 5위, 출전권 획득"
-                                    className="w-full rounded border border-transparent px-1 py-0.5 text-slate-600 hover:border-slate-200 focus:border-slate-300"
+                                    className="w-full rounded border border-transparent px-1 py-0.5 text-mute hover:border-line focus:border-line"
                                   />
                                 </td>
                                 <td className="py-1 text-right">
                                   <button
                                     onClick={() => update(c.id, (x) => ({ ...x, participants: x.participants.filter((y) => y.id !== p.id) }))}
-                                    className="text-xs text-slate-400 hover:text-red-600"
+                                    className="text-xs text-mute hover:text-hong"
                                   >
                                     빼기
                                   </button>
@@ -342,9 +342,9 @@ export default function Competitions({ studentNames }: { studentNames: string[] 
                         </table>
                       )}
                       <form action={(f) => addParticipant(c.id, f)} className="flex flex-wrap items-center gap-2 text-sm">
-                        <input name="name" required list="competition-students" placeholder="단원 이름" className="w-28 rounded border px-2 py-1" />
-                        <input name="division" placeholder="종목·부문 (예: 개인 품새 중등부)" className="min-w-48 flex-1 rounded border px-2 py-1" />
-                        <button className="rounded bg-slate-800 px-3 py-1 font-semibold text-white">참가 단원 추가</button>
+                        <input name="name" required list="competition-students" placeholder="단원 이름" className="w-28 field" />
+                        <input name="division" placeholder="종목·부문 (예: 개인 품새 중등부)" className="min-w-48 flex-1 field" />
+                        <button className="rounded-[2px] bg-ink px-3 py-1 font-semibold text-paper">참가 단원 추가</button>
                       </form>
                     </div>
                   </article>

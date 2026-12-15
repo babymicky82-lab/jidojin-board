@@ -227,32 +227,38 @@ export default function Board() {
 
   const slots = Array.from(new Set(board.tasks.map((t) => t.slot)));
 
+  // 업무 한 줄. 완료는 청, 미완료로 넘어온 줄은 홍으로 왼쪽 띠를 칠한다
   const renderRow = (t: Task, carried: boolean) => (
-    <tr key={t.id} className={t.doneAt ? "bg-emerald-50/60" : carried ? "bg-amber-50" : ""}>
-      <td className="border border-slate-300 px-3 py-2 align-top text-sm font-medium text-slate-700 whitespace-nowrap">
+    <tr
+      key={t.id}
+      className={`border-b border-line last:border-b-0 ${t.doneAt ? "bg-chung-soft/60" : carried ? "bg-hong-soft/50" : ""}`}
+    >
+      <td
+        className={`border-l-4 px-3 py-2.5 align-top text-sm font-medium text-mute sm:whitespace-nowrap ${
+          t.doneAt ? "border-chung" : carried ? "border-hong" : "border-transparent"
+        }`}
+      >
         {t.slot}
         {carried && (
-          <div className="mt-1 text-xs font-semibold text-amber-700">
-            {labelDate(t.date)}부터 · {daysBetween(t.date, view) + 1}일째
+          <div className="mt-1 text-xs font-semibold text-hong">
+            {labelDate(t.date)}부터, {daysBetween(t.date, view) + 1}일째
           </div>
         )}
       </td>
-      <td className="border border-slate-300 px-3 py-2 align-top">
-        <div className="flex flex-wrap items-center gap-2">
+      <td className="px-3 py-2.5 align-top">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <span
-            className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${
-              t.kind === "고정" ? "bg-slate-200 text-slate-700" : "bg-orange-100 text-orange-700"
+            className={`rounded-[2px] px-1.5 py-px text-[11px] font-bold ${
+              t.kind === "고정" ? "border border-line text-mute" : "bg-ink text-paper"
             }`}
           >
             {t.kind}
           </span>
-          <span className={t.doneAt ? "text-slate-500 line-through decoration-slate-400" : "text-slate-900"}>
-            {t.content}
-          </span>
-          <span className="text-sm text-blue-700">- {t.assignee}</span>
+          <span className={t.doneAt ? "text-mute line-through decoration-mute/60" : "font-medium"}>{t.content}</span>
+          <span className="text-sm text-mute">{t.assignee}</span>
         </div>
         {t.report && !t.doneAt && (
-          <div className="mt-1.5 text-sm text-red-700">📞 미완료 보고: {t.report}</div>
+          <div className="mt-1.5 text-sm text-hong-deep">전화 보고: {t.report}</div>
         )}
         {reportingId === t.id && (
           <div className="mt-2 flex gap-2">
@@ -262,72 +268,97 @@ export default function Board() {
               onChange={(e) => setReportText(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && saveReport(t.id)}
               placeholder="전화로 보고받은 미완료 사유"
-              className="flex-1 rounded border border-slate-300 px-2 py-1 text-sm"
+              className="field flex-1 text-sm"
             />
-            <button onClick={() => saveReport(t.id)} className="rounded bg-slate-800 px-3 py-1 text-sm text-white">
-              저장
+            <button onClick={() => saveReport(t.id)} className="rounded-[2px] bg-ink px-3 py-1 text-sm font-semibold text-paper">
+              보고 저장
             </button>
-            <button onClick={() => setReportingId(null)} className="rounded px-2 py-1 text-sm text-slate-500">
+            <button onClick={() => setReportingId(null)} className="px-2 py-1 text-sm text-mute">
               취소
             </button>
           </div>
         )}
       </td>
-      <td className="border border-slate-300 px-3 py-2 align-top text-center whitespace-nowrap">
+      <td className="px-3 py-2.5 align-top text-center whitespace-nowrap">
         <button
           onClick={() => toggleDone(t)}
-          className={`rounded-md px-3 py-1.5 text-sm font-semibold ${
+          aria-pressed={!!t.doneAt}
+          className={`w-24 rounded-[2px] px-3 py-1.5 text-sm font-semibold ${
             t.doneAt
-              ? "bg-emerald-600 text-white hover:bg-emerald-700"
-              : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+              ? "bg-chung text-paper hover:bg-chung-deep"
+              : "border-2 border-ink bg-paper hover:bg-ink hover:text-paper"
           }`}
         >
           {t.doneAt ? "✓ 완료" : "완료 체크"}
         </button>
         {t.doneAt ? (
-          <div className="mt-1 text-xs text-slate-500">{stamp(t.doneAt)} · 실장</div>
+          <div className="mt-1 text-xs text-mute">실장 {stamp(t.doneAt)}</div>
         ) : (
           <button
             onClick={() => {
               setReportingId(t.id);
               setReportText(t.report ?? "");
             }}
-            className="mt-1 block w-full text-xs text-red-600 hover:underline"
+            className="mt-1 block w-full text-xs font-medium text-hong hover:underline"
           >
-            📞 미완료 보고
+            미완료 보고
           </button>
         )}
       </td>
     </tr>
   );
 
+  // 표 안의 구역 머리줄 (도복 띠처럼 먹색 띠)
+  const bandRow = (label: string) => (
+    <tr>
+      <td colSpan={3} className="bg-ink px-3 py-1.5 text-sm font-bold text-paper">
+        {label}
+      </td>
+    </tr>
+  );
+
+  const tabs = [
+    ["board", "하루 업무"],
+    ["schedule", "일정·계획"],
+    ["competitions", "대회"],
+  ] as const;
+  const carryLeft = carry.filter((t) => !t.doneAt).length;
+
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900">
-      <header className="bg-slate-900 text-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <div className="text-lg font-bold whitespace-nowrap">
-              지도진 업무보드 <span className="ml-1 hidden text-sm font-normal text-slate-400 sm:inline">화면 시안</span>
+    <div className="min-h-screen bg-mat text-ink">
+      <header className="bg-ink text-paper">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-end justify-between gap-x-6 gap-y-2 px-4 pt-3">
+          <div className="flex items-center gap-3 pb-3">
+            {/* 로고 그림에서 독수리 모양만 잘라 흰색으로 뒤집어 보여 준다 */}
+            <span className="relative block h-11 w-9 shrink-0 overflow-hidden" aria-hidden>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/airkick-logo.gif"
+                alt=""
+                className="absolute max-w-none invert"
+                style={{ width: 122, left: -45, top: -28 }}
+              />
+            </span>
+            <div className="leading-tight">
+              <div className="font-display text-xl tracking-tight">지도진 업무보드</div>
+              <div className="text-[11px] text-paper/60">Air Kick 태권도</div>
             </div>
-            <nav className="flex flex-wrap gap-1">
-              {(
-                [
-                  ["board", "📋 하루 업무"],
-                  ["schedule", "📅 일정·계획"],
-                  ["competitions", "🏆 대회"],
-                ] as const
-              ).map(([k, label]) => (
-                <button
-                  key={k}
-                  onClick={() => setTab(k)}
-                  className={`rounded-md px-3 py-1 text-sm font-semibold whitespace-nowrap ${tab === k ? "bg-white text-slate-900" : "text-slate-300 hover:bg-slate-800"}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </nav>
           </div>
-          <button onClick={resetDemo} className="text-xs text-slate-400 hover:text-white">
+          <nav className="order-last flex w-full gap-1 sm:order-none sm:w-auto" aria-label="화면 이동">
+            {tabs.map(([k, label]) => (
+              <button
+                key={k}
+                onClick={() => setTab(k)}
+                aria-current={tab === k ? "page" : undefined}
+                className={`border-b-4 px-3 pt-1 pb-2.5 text-sm font-semibold whitespace-nowrap ${
+                  tab === k ? "border-paper text-paper" : "border-transparent text-paper/60 hover:text-paper"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+          <button onClick={resetDemo} className="pb-3.5 text-xs text-paper/60 hover:text-paper">
             예시 데이터로 초기화
           </button>
         </div>
@@ -346,39 +377,61 @@ export default function Board() {
       {tab === "competitions" && <Competitions key={scheduleKey} studentNames={board.students.map((s) => s.name)} />}
 
       <main className={`mx-auto max-w-5xl space-y-5 px-4 py-6 ${tab === "board" ? "" : "hidden"}`}>
-        {/* 날짜와 요약 */}
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white px-4 py-3 shadow-sm">
-          <div className="flex items-center gap-2">
-            <button onClick={() => goTo(addDays(view, -1))} className="rounded border px-2 py-1 hover:bg-slate-50">
-              ◀
-            </button>
-            <h1 className="min-w-44 text-center text-xl font-bold">{labelDate(view)}</h1>
-            <button onClick={() => goTo(addDays(view, 1))} className="rounded border px-2 py-1 hover:bg-slate-50">
-              ▶
-            </button>
-            {view !== today && (
-              <button onClick={() => goTo(today)} className="ml-1 text-sm text-blue-700 hover:underline">
-                오늘로
+        {/* 날짜와 진행 막대: 업무 한 줄이 사선 하나. 완료하면 청색으로 찬다 */}
+        <section className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 pt-2">
+          <div>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => goTo(addDays(view, -1))}
+                aria-label="전날"
+                className="h-9 w-9 rounded-[2px] text-lg hover:bg-ink hover:text-paper"
+              >
+                ◀
               </button>
-            )}
+              <h1 className="font-display text-4xl tracking-tight sm:text-5xl">{labelDate(view)}</h1>
+              <button
+                onClick={() => goTo(addDays(view, 1))}
+                aria-label="다음 날"
+                className="h-9 w-9 rounded-[2px] text-lg hover:bg-ink hover:text-paper"
+              >
+                ▶
+              </button>
+            </div>
+            <div className="mt-1 h-5 pl-10 text-sm">
+              {view === today ? (
+                <span className="text-mute">오늘</span>
+              ) : (
+                <button onClick={() => goTo(today)} className="font-semibold text-chung hover:underline">
+                  오늘로 돌아가기
+                </button>
+              )}
+            </div>
           </div>
-          <div className="flex gap-4 text-sm">
-            <span>
-              오늘 업무 <b className="text-emerald-700">{doneCount}</b> / {dayTasks.length} 완료
-            </span>
-            <span>
-              반복 체크 <b className="text-amber-700">{carry.filter((t) => !t.doneAt).length}</b>건 남음
-            </span>
+
+          <div className="min-w-64 flex-1 sm:max-w-sm">
+            <div className="flex h-7 gap-1.5 px-3" role="img" aria-label={`업무 ${dayTasks.length}건 중 ${doneCount}건 완료`}>
+              {dayTasks.map((t) => (
+                <span key={t.id} className={`kick-stripe flex-1 ${t.doneAt ? "bg-chung" : "bg-line"}`} />
+              ))}
+            </div>
+            <div className="mt-2 flex justify-between gap-4 text-sm">
+              <span>
+                <b className="font-display text-lg text-chung">{doneCount}</b>
+                <span className="text-mute"> / {dayTasks.length}건 완료</span>
+              </span>
+              <span className={carryLeft ? "font-semibold text-hong" : "text-mute"}>반복 체크 {carryLeft}건 남음</span>
+            </div>
           </div>
         </section>
 
         {/* 미완료 반복 체크 */}
         {carry.length > 0 && (
-          <section className="rounded-lg border-2 border-amber-300 bg-white shadow-sm">
-            <h2 className="border-b border-amber-200 bg-amber-100 px-4 py-2 font-bold text-amber-900">
-              🔁 미완료 반복 체크 — 완료될 때까지 매일 여기에 남습니다
-            </h2>
-            <div className="overflow-x-auto p-3">
+          <section className="bg-paper" style={{ borderTop: "3px solid var(--color-hong)" }}>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 px-4 pt-3 pb-2">
+              <h2 className="font-display text-xl text-hong">미완료 반복 체크</h2>
+              <p className="text-sm text-mute">완료할 때까지 매일 여기에 남습니다</p>
+            </div>
+            <div className="overflow-x-auto">
               <table className="w-full border-collapse">
                 <tbody>{carry.map((t) => renderRow(t, true))}</tbody>
               </table>
@@ -387,22 +440,23 @@ export default function Board() {
         )}
 
         {/* 오늘의 업무 표 */}
-        <section className="rounded-lg bg-white shadow-sm">
-          <div className="flex items-center justify-between border-b px-4 py-2">
-            <h2 className="font-bold">하루 업무 및 진행사항</h2>
+        <section className="panel">
+          <div className="flex items-center justify-between px-4 pt-3 pb-2">
+            <h2 className="font-display text-xl">하루 업무와 진행 상황</h2>
             <button
               onClick={() => setShowAdd((v) => !v)}
-              className="rounded-md bg-orange-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-orange-700"
+              aria-expanded={showAdd}
+              className="rounded-[2px] bg-ink px-3 py-1.5 text-sm font-semibold text-paper hover:bg-chung"
             >
-              + 추가 지시
+              {showAdd ? "닫기" : "+ 추가 지시"}
             </button>
           </div>
 
           {showAdd && (
-            <form action={addTask} className="flex flex-wrap items-end gap-2 border-b bg-orange-50 px-4 py-3 text-sm">
+            <form action={addTask} className="flex flex-wrap items-end gap-2 border-y border-line bg-mat px-4 py-3 text-sm">
               <label className="flex flex-col gap-1">
                 구분
-                <select name="section" className="rounded border px-2 py-1">
+                <select name="section" className="field">
                   {SECTIONS.map((s) => (
                     <option key={s}>{s}</option>
                   ))}
@@ -410,7 +464,7 @@ export default function Board() {
               </label>
               <label className="flex flex-col gap-1">
                 반·시간 / 채널
-                <input name="slot" list="slots" placeholder="예: 선수단 7:00 - 8:00" className="rounded border px-2 py-1" />
+                <input name="slot" list="slots" placeholder="예: 선수단 7:00 - 8:00" className="field" />
                 <datalist id="slots">
                   {slots.map((s) => (
                     <option key={s} value={s} />
@@ -419,44 +473,40 @@ export default function Board() {
               </label>
               <label className="flex min-w-60 flex-1 flex-col gap-1">
                 지시 내용
-                <input name="content" required placeholder="예: 대회 신청서 학부모 회수" className="rounded border px-2 py-1" />
+                <input name="content" required placeholder="예: 대회 신청서 학부모 회수" className="field" />
               </label>
               <label className="flex flex-col gap-1">
                 담당자
-                <select name="assignee" className="rounded border px-2 py-1">
+                <select name="assignee" className="field">
                   {ASSIGNEES.map((a) => (
                     <option key={a}>{a}</option>
                   ))}
                 </select>
               </label>
-              <button className="rounded bg-orange-600 px-4 py-1.5 font-semibold text-white">등록</button>
+              <button className="rounded-[2px] bg-chung px-4 py-1.5 font-semibold text-paper hover:bg-chung-deep">지시 등록</button>
             </form>
           )}
 
-          <div className="overflow-x-auto p-3">
-            <table className="w-full border-collapse">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[36rem] border-collapse">
               <thead>
-                <tr className="bg-slate-50 text-sm text-slate-600">
-                  <th className="w-56 border border-slate-300 px-3 py-2 text-left">반·시간</th>
-                  <th className="border border-slate-300 px-3 py-2 text-left">업무 내용 - 담당자</th>
-                  <th className="w-32 border border-slate-300 px-3 py-2">실장 체크</th>
+                <tr className="border-b border-line text-xs text-mute">
+                  <th className="w-56 px-3 py-2 text-left font-semibold">반·시간</th>
+                  <th className="px-3 py-2 text-left font-semibold">업무 내용과 담당자</th>
+                  <th className="w-32 px-3 py-2 font-semibold">실장 체크</th>
                 </tr>
               </thead>
               {SECTIONS.map((sec) => {
                 const rows = dayTasks.filter((t) => t.section === sec);
                 return (
                   <tbody key={sec}>
-                    <tr>
-                      <td colSpan={3} className="border border-slate-300 bg-slate-800 px-3 py-1.5 text-sm font-bold text-white">
-                        {sec}
-                      </td>
-                    </tr>
+                    {bandRow(sec)}
                     {rows.length ? (
                       rows.map((t) => renderRow(t, false))
                     ) : (
                       <tr>
-                        <td colSpan={3} className="border border-slate-300 px-3 py-2 text-sm text-slate-400">
-                          업무 없음
+                        <td colSpan={3} className="px-3 py-3 text-sm text-mute">
+                          이날 {sec} 업무가 없습니다. 위의 추가 지시로 넣을 수 있어요.
                         </td>
                       </tr>
                     )}
@@ -464,21 +514,18 @@ export default function Board() {
                 );
               })}
               <tbody>
+                {bandRow("특이사항")}
                 <tr>
-                  <td colSpan={3} className="border border-slate-300 bg-slate-800 px-3 py-1.5 text-sm font-bold text-white">
-                    특이사항
-                  </td>
-                </tr>
-                <tr>
-                  <td colSpan={3} className="border border-slate-300 p-0">
+                  <td colSpan={3} className="p-0">
                     <textarea
                       value={board.notes[view] ?? ""}
                       onChange={(e) =>
                         setState((s) => ({ ...s, notes: { ...s.notes, [view]: e.target.value } }))
                       }
-                      placeholder="금일 특이사항 · 전달사항"
+                      placeholder="이날 특이사항과 전달사항"
+                      aria-label="특이사항"
                       rows={3}
-                      className="w-full resize-y px-3 py-2 text-sm outline-none"
+                      className="w-full resize-y px-3 py-2.5 text-sm outline-none focus:bg-chung-soft/40"
                     />
                   </td>
                 </tr>
@@ -517,7 +564,7 @@ export default function Board() {
           }
         />
 
-        <p className="text-center text-xs text-slate-400">
+        <p className="text-center text-xs text-mute">
           화면 시안입니다. 데이터는 이 브라우저에만 저장되며, 다른 기기와 공유되지 않습니다.
         </p>
       </main>

@@ -60,51 +60,51 @@ export function StudentCard({ student, onEdit }: { student: Student; onEdit: () 
   const hasPrivate = PRIVATE.some((f) => s[f.key]);
 
   return (
-    <div className="flex gap-4 rounded-lg border border-indigo-200 bg-indigo-50/50 p-3">
-      <div className="h-24 w-20 shrink-0 overflow-hidden rounded-md bg-slate-200">
+    <div className="flex gap-4 border-l-4 border-ink bg-mat p-3">
+      <div className="h-24 w-20 shrink-0 overflow-hidden rounded-[2px] bg-line">
         {s.photo ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={s.photo} alt={`${s.name} 사진`} className="h-full w-full object-cover" />
         ) : (
-          <div className="flex h-full items-center justify-center text-xs text-slate-400">사진 없음</div>
+          <div className="flex h-full items-center justify-center text-xs text-mute">사진 없음</div>
         )}
       </div>
       <div className="min-w-0 flex-1 text-sm">
         <div className="flex flex-wrap items-center gap-2">
           <b className="text-base">{s.name}</b>
-          {s.school && <span className="text-slate-600">{s.school}</span>}
-          <button onClick={onEdit} className="ml-auto text-xs text-indigo-700 hover:underline">
+          {s.school && <span className="text-mute">{s.school}</span>}
+          <button onClick={onEdit} className="ml-auto text-xs text-chung hover:underline">
             단원 정보 수정
           </button>
         </div>
-        <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-slate-700">
+        <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-ink">
           {s.instagram && (
             <a
               href={`https://instagram.com/${s.instagram.replace(/^@/, "")}`}
               target="_blank"
               rel="noreferrer"
-              className="text-pink-700 hover:underline"
+              className="text-hong hover:underline"
             >
               인스타 {s.instagram}
             </a>
           )}
           {s.kakao && <span>카톡 {s.kakao}</span>}
         </div>
-        {s.note && <p className="mt-1 whitespace-pre-wrap text-amber-800">⚠ 특이사항: {s.note}</p>}
+        {s.note && <p className="mt-1 whitespace-pre-wrap text-hong-deep">특이사항: {s.note}</p>}
 
         {hasPrivate && (
           <div className="mt-2">
-            <button onClick={() => setOpen((v) => !v)} className="text-xs font-semibold text-slate-600 hover:underline">
-              🔒 개인정보 {open ? "접기" : "펼치기"}
+            <button onClick={() => setOpen((v) => !v)} className="text-xs font-semibold text-mute hover:underline">
+              개인정보 {open ? "접기" : "펼치기"}
             </button>
             {open && (
-              <dl className="mt-1 grid grid-cols-[6.5rem_1fr] gap-x-2 gap-y-0.5 rounded bg-white p-2">
+              <dl className="mt-1 grid grid-cols-[6.5rem_1fr] gap-x-2 gap-y-0.5 rounded bg-paper p-2">
                 {PRIVATE.filter((f) => s[f.key]).map((f) => (
                   <div key={f.key} className="contents">
-                    <dt className="text-slate-500">{f.label}</dt>
+                    <dt className="text-mute">{f.label}</dt>
                     <dd className="whitespace-pre-wrap">
                       {f.key === "phone" || f.key === "parentPhone" ? (
-                        <a href={telHref(s[f.key]!)} className="text-blue-700 hover:underline">
+                        <a href={telHref(s[f.key]!)} className="text-chung hover:underline">
                           {s[f.key]}
                         </a>
                       ) : (
@@ -155,14 +155,14 @@ export function StudentForm({
           value={draft[f.key] ?? ""}
           onChange={(e) => set(f.key, e.target.value)}
           placeholder={f.placeholder}
-          className="rounded border px-2 py-1"
+          className="field"
         />
       ) : (
         <input
           value={draft[f.key] ?? ""}
           onChange={(e) => set(f.key, e.target.value)}
           placeholder={f.placeholder}
-          className="rounded border px-2 py-1"
+          className="field"
         />
       )}
     </label>
@@ -174,28 +174,28 @@ export function StudentForm({
         e.preventDefault();
         if (draft.name.trim()) onSave({ ...draft, name: draft.name.trim() });
       }}
-      className="space-y-3 rounded-lg border border-indigo-200 bg-white p-3 text-sm"
+      className="space-y-3 bg-paper p-3 text-sm"
     >
       <div className="flex gap-4">
         <div className="flex w-24 shrink-0 flex-col items-center gap-1">
-          <div className="h-28 w-24 overflow-hidden rounded-md bg-slate-200">
+          <div className="h-28 w-24 overflow-hidden rounded-[2px] bg-line">
             {draft.photo ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={draft.photo} alt="단원 사진" className="h-full w-full object-cover" />
             ) : (
-              <div className="flex h-full items-center justify-center text-xs text-slate-400">사진 없음</div>
+              <div className="flex h-full items-center justify-center text-xs text-mute">사진 없음</div>
             )}
           </div>
-          <label className="cursor-pointer text-xs text-indigo-700 hover:underline">
+          <label className="cursor-pointer text-xs text-chung hover:underline">
             사진 {draft.photo ? "바꾸기" : "올리기"}
             <input type="file" accept="image/*" className="hidden" onChange={(e) => pickPhoto(e.target.files?.[0])} />
           </label>
           {draft.photo && (
-            <button type="button" onClick={() => set("photo", "")} className="text-xs text-slate-400 hover:text-red-600">
+            <button type="button" onClick={() => set("photo", "")} className="text-xs text-mute hover:text-hong">
               사진 삭제
             </button>
           )}
-          {photoError && <p className="text-xs text-red-600">{photoError}</p>}
+          {photoError && <p className="text-xs text-hong">{photoError}</p>}
         </div>
         <div className="grid flex-1 gap-2 sm:grid-cols-2">
           <label className="flex flex-col gap-1">
@@ -204,21 +204,21 @@ export function StudentForm({
               required
               value={draft.name}
               onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
-              className="rounded border px-2 py-1"
+              className="field"
             />
           </label>
           {BASIC.map(input)}
         </div>
       </div>
-      <fieldset className="grid gap-2 rounded border border-dashed border-slate-300 p-2 sm:grid-cols-2">
-        <legend className="px-1 text-xs font-semibold text-slate-600">🔒 개인정보 (카드에서는 접힌 채로 보입니다)</legend>
+      <fieldset className="grid gap-2 rounded border border-dashed border-line p-2 sm:grid-cols-2">
+        <legend className="px-1 text-xs font-semibold text-mute">개인정보 (카드에서는 접힌 채로 보입니다)</legend>
         {PRIVATE.map(input)}
       </fieldset>
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={onCancel} className="rounded px-3 py-1.5 text-slate-500">
+        <button type="button" onClick={onCancel} className="rounded px-3 py-1.5 text-mute">
           취소
         </button>
-        <button className="rounded bg-indigo-600 px-4 py-1.5 font-semibold text-white">단원 정보 저장</button>
+        <button className="rounded-[2px] bg-chung px-4 py-1.5 font-semibold text-paper">단원 정보 저장</button>
       </div>
     </form>
   );

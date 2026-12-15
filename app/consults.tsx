@@ -33,9 +33,9 @@ const TARGETS: ConsultTarget[] = ["선수단 단원", "학부모"];
 const STAFF = ["실장", "이감독", "김코치"];
 const CONDITIONS: Condition[] = ["좋음", "보통", "나쁨"];
 const CONDITION_STYLE: Record<Condition, string> = {
-  좋음: "bg-emerald-100 text-emerald-700",
-  보통: "bg-slate-200 text-slate-700",
-  나쁨: "bg-red-100 text-red-700",
+  좋음: "bg-chung-soft text-chung-deep",
+  보통: "bg-mat text-mute",
+  나쁨: "bg-hong-soft text-hong-deep",
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -109,35 +109,35 @@ export default function Consults(p: Props) {
   };
 
   const nameButton = (name: string) => (
-    <button onClick={() => setQuery(name)} className="font-bold hover:text-indigo-700 hover:underline" title="이 단원의 모든 기록 보기">
+    <button onClick={() => setQuery(name)} className="font-bold hover:text-chung hover:underline" title="이 단원의 모든 기록 보기">
       {name}
     </button>
   );
 
   return (
-    <section className="rounded-lg bg-white shadow-sm">
+    <section className="panel">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
-        <h2 className="font-bold">💬 단원 관리 · 상담 기록 · 운동일지</h2>
+        <h2 className="font-display text-xl">단원 관리, 상담 기록, 운동일지</h2>
         <div className="flex flex-wrap items-center gap-2">
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             list="student-names"
             placeholder="단원 이름으로 찾기"
-            className="w-44 rounded border border-slate-300 px-2 py-1 text-sm"
+            className="w-44 field text-sm"
           />
           {q && (
-            <button onClick={() => setQuery("")} className="text-xs text-slate-500 hover:underline">
+            <button onClick={() => setQuery("")} className="text-xs text-mute hover:underline">
               지우기
             </button>
           )}
-          <button onClick={() => toggle("consult")} className="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700">
+          <button onClick={() => toggle("consult")} className="rounded-[2px] bg-ink px-3 py-1.5 text-sm font-semibold text-paper hover:bg-chung">
             + 상담 기록
           </button>
-          <button onClick={() => toggle("log")} className="rounded-md bg-teal-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-teal-700">
+          <button onClick={() => toggle("log")} className="rounded-[2px] border-2 border-ink px-3 py-1 text-sm font-semibold hover:bg-ink hover:text-paper">
             + 운동일지
           </button>
-          <button onClick={() => toggle("student")} className="rounded-md border border-indigo-300 px-3 py-1.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-50">
+          <button onClick={() => toggle("student")} className="rounded-[2px] px-3 py-1.5 text-sm font-semibold text-chung hover:bg-chung-soft">
             + 단원 등록
           </button>
         </div>
@@ -150,10 +150,10 @@ export default function Consults(p: Props) {
 
       {/* 입력 폼 */}
       {panel === "consult" && (
-        <form action={submitConsult} className="grid gap-2 border-b bg-indigo-50 px-4 py-3 text-sm sm:grid-cols-4">
+        <form action={submitConsult} className="grid gap-2 border-y border-line bg-mat px-4 py-3 text-sm sm:grid-cols-4">
           <label className="flex flex-col gap-1">
             상담 대상
-            <select name="target" className="rounded border px-2 py-1">
+            <select name="target" className="field">
               {TARGETS.map((t) => (
                 <option key={t}>{t}</option>
               ))}
@@ -161,11 +161,11 @@ export default function Consults(p: Props) {
           </label>
           <label className="flex flex-col gap-1">
             단원 이름
-            <input name="name" required list="student-names" defaultValue={matched.length === 1 ? matched[0].name : ""} placeholder="학부모 상담이면 자녀 이름" className="rounded border px-2 py-1" />
+            <input name="name" required list="student-names" defaultValue={matched.length === 1 ? matched[0].name : ""} placeholder="학부모 상담이면 자녀 이름" className="field" />
           </label>
           <label className="flex flex-col gap-1">
             상담자
-            <select name="counselor" className="rounded border px-2 py-1">
+            <select name="counselor" className="field">
               {STAFF.map((c) => (
                 <option key={c}>{c}</option>
               ))}
@@ -174,27 +174,27 @@ export default function Consults(p: Props) {
           <div />
           <label className="flex flex-col gap-1 sm:col-span-4">
             상담 내용
-            <textarea name="content" required rows={3} placeholder="상담한 내용을 지도진이 함께 볼 수 있게 적어 주세요" className="rounded border px-2 py-1" />
+            <textarea name="content" required rows={3} placeholder="상담한 내용을 지도진이 함께 볼 수 있게 적어 주세요" className="field" />
           </label>
           <label className="flex flex-col gap-1 sm:col-span-3">
             후속 조치 (선택)
-            <input name="followUp" placeholder="예: 다음 주 훈련 강도 조절, 학부모에게 결과 연락" className="rounded border px-2 py-1" />
+            <input name="followUp" placeholder="예: 다음 주 훈련 강도 조절, 학부모에게 결과 연락" className="field" />
           </label>
           <div className="flex items-end">
-            <button className="w-full rounded bg-indigo-600 px-4 py-1.5 font-semibold text-white">상담 저장</button>
+            <button className="w-full rounded-[2px] bg-chung px-4 py-1.5 font-semibold text-paper">상담 저장</button>
           </div>
         </form>
       )}
 
       {panel === "log" && (
-        <form action={submitLog} className="grid gap-2 border-b bg-teal-50 px-4 py-3 text-sm sm:grid-cols-4">
+        <form action={submitLog} className="grid gap-2 border-y border-line bg-mat px-4 py-3 text-sm sm:grid-cols-4">
           <label className="flex flex-col gap-1">
             단원 이름
-            <input name="name" required list="student-names" defaultValue={matched.length === 1 ? matched[0].name : ""} className="rounded border px-2 py-1" />
+            <input name="name" required list="student-names" defaultValue={matched.length === 1 ? matched[0].name : ""} className="field" />
           </label>
           <label className="flex flex-col gap-1">
             작성자
-            <select name="writer" className="rounded border px-2 py-1">
+            <select name="writer" className="field">
               {STAFF.map((c) => (
                 <option key={c}>{c}</option>
               ))}
@@ -202,7 +202,7 @@ export default function Consults(p: Props) {
           </label>
           <label className="flex flex-col gap-1">
             컨디션
-            <select name="condition" defaultValue="보통" className="rounded border px-2 py-1">
+            <select name="condition" defaultValue="보통" className="field">
               {CONDITIONS.map((c) => (
                 <option key={c}>{c}</option>
               ))}
@@ -211,20 +211,20 @@ export default function Consults(p: Props) {
           <div />
           <label className="flex flex-col gap-1 sm:col-span-4">
             훈련 내용
-            <textarea name="content" required rows={2} placeholder="예: 턴차기 720도 20회, 지정음원 연결 3세트" className="rounded border px-2 py-1" />
+            <textarea name="content" required rows={2} placeholder="예: 턴차기 720도 20회, 지정음원 연결 3세트" className="field" />
           </label>
           <label className="flex flex-col gap-1 sm:col-span-3">
             기록·평가 (선택)
-            <input name="memo" placeholder="예: 900도 착지 성공 3/10, 축 흔들림 개선" className="rounded border px-2 py-1" />
+            <input name="memo" placeholder="예: 900도 착지 성공 3/10, 축 흔들림 개선" className="field" />
           </label>
           <div className="flex items-end">
-            <button className="w-full rounded bg-teal-600 px-4 py-1.5 font-semibold text-white">일지 저장</button>
+            <button className="w-full rounded-[2px] bg-chung px-4 py-1.5 font-semibold text-paper">일지 저장</button>
           </div>
         </form>
       )}
 
       {(panel === "student" || editing) && (
-        <div className="border-b bg-indigo-50 px-4 py-3">
+        <div className="border-y border-line bg-mat px-4 py-3">
           <StudentForm
             key={editing?.name ?? "new"}
             initial={editing ?? { name: q && !matched.length ? q : "" }}
@@ -251,37 +251,37 @@ export default function Consults(p: Props) {
         </div>
       )}
       {q && matched.length === 0 && (
-        <p className="border-b px-4 py-2 text-sm text-slate-500">
+        <p className="border-b border-line px-4 py-2 text-sm text-mute">
           &quot;{q}&quot; 단원 정보가 아직 없습니다.{" "}
-          <button onClick={() => toggle("student")} className="text-indigo-700 hover:underline">
+          <button onClick={() => toggle("student")} className="font-semibold text-chung hover:underline">
             단원 등록하기
           </button>
         </p>
       )}
 
-      <div className="grid md:grid-cols-2 md:divide-x">
+      <div className="grid md:grid-cols-2 md:divide-x divide-line">
         {/* 상담 기록 */}
         <div>
-          <h3 className="bg-indigo-50 px-4 py-1.5 text-sm font-semibold text-indigo-900">
+          <h3 className="border-b border-line px-4 pt-3 pb-1.5 text-sm font-bold">
             상담 기록 {q ? "· 전체 기간" : "· 이날"} ({consults.length})
           </h3>
-          <div className="divide-y">
-            {consults.length === 0 && <p className="px-4 py-4 text-sm text-slate-400">상담 기록이 없습니다.</p>}
+          <div className="divide-y divide-line">
+            {consults.length === 0 && <p className="px-4 py-4 text-sm text-mute">상담 기록이 없습니다.</p>}
             {consults.map((c) => (
               <article key={c.id} className="px-4 py-3">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${c.target === "학부모" ? "bg-pink-100 text-pink-700" : "bg-indigo-100 text-indigo-700"}`}>
+                  <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${c.target === "학부모" ? "bg-hong-soft text-hong-deep" : "bg-chung-soft text-chung-deep"}`}>
                     {c.target}
                   </span>
                   {nameButton(c.name)}
-                  <span className="text-slate-500">· {c.counselor}</span>
-                  <span className="ml-auto text-xs text-slate-400">{stamp(c.createdAt)}</span>
-                  <button onClick={() => confirm(`${c.name} 상담 기록을 삭제할까요?`) && p.onDeleteConsult(c.id)} className="text-xs text-slate-400 hover:text-red-600">
+                  <span className="text-mute">· {c.counselor}</span>
+                  <span className="ml-auto text-xs text-mute">{stamp(c.createdAt)}</span>
+                  <button onClick={() => confirm(`${c.name} 상담 기록을 삭제할까요?`) && p.onDeleteConsult(c.id)} className="text-xs text-mute hover:text-hong">
                     삭제
                   </button>
                 </div>
-                <p className="mt-1.5 whitespace-pre-wrap text-sm text-slate-800">{c.content}</p>
-                {c.followUp && <p className="mt-1 text-sm text-indigo-700">→ 후속 조치: {c.followUp}</p>}
+                <p className="mt-1.5 whitespace-pre-wrap text-sm text-ink">{c.content}</p>
+                {c.followUp && <p className="mt-1 text-sm text-chung">후속 조치: {c.followUp}</p>}
               </article>
             ))}
           </div>
@@ -289,25 +289,25 @@ export default function Consults(p: Props) {
 
         {/* 운동일지 */}
         <div>
-          <h3 className="bg-teal-50 px-4 py-1.5 text-sm font-semibold text-teal-900">
+          <h3 className="border-b border-line px-4 pt-3 pb-1.5 text-sm font-bold">
             운동일지 {q ? "· 전체 기간" : "· 이날"} ({logs.length})
           </h3>
-          <div className="divide-y">
-            {logs.length === 0 && <p className="px-4 py-4 text-sm text-slate-400">운동일지가 없습니다.</p>}
+          <div className="divide-y divide-line">
+            {logs.length === 0 && <p className="px-4 py-4 text-sm text-mute">운동일지가 없습니다.</p>}
             {logs.map((l) => (
               <article key={l.id} className="px-4 py-3">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
-                  {q && <span className="text-xs font-semibold text-slate-500">{shortDate(l.date)}</span>}
+                  {q && <span className="text-xs font-semibold text-mute">{shortDate(l.date)}</span>}
                   {nameButton(l.name)}
                   <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${CONDITION_STYLE[l.condition]}`}>컨디션 {l.condition}</span>
-                  <span className="text-slate-500">· {l.writer}</span>
-                  <span className="ml-auto text-xs text-slate-400">{stamp(l.createdAt)}</span>
-                  <button onClick={() => confirm(`${l.name} 운동일지를 삭제할까요?`) && p.onDeleteLog(l.id)} className="text-xs text-slate-400 hover:text-red-600">
+                  <span className="text-mute">· {l.writer}</span>
+                  <span className="ml-auto text-xs text-mute">{stamp(l.createdAt)}</span>
+                  <button onClick={() => confirm(`${l.name} 운동일지를 삭제할까요?`) && p.onDeleteLog(l.id)} className="text-xs text-mute hover:text-hong">
                     삭제
                   </button>
                 </div>
-                <p className="mt-1.5 whitespace-pre-wrap text-sm text-slate-800">{l.content}</p>
-                {l.memo && <p className="mt-1 text-sm text-teal-700">📈 {l.memo}</p>}
+                <p className="mt-1.5 whitespace-pre-wrap text-sm text-ink">{l.content}</p>
+                {l.memo && <p className="mt-1 text-sm text-ink">기록: {l.memo}</p>}
               </article>
             ))}
           </div>
