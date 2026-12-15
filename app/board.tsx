@@ -43,7 +43,7 @@ type BoardState = {
   consults: Consult[]; // 선수단 단원·학부모 상담 기록
   logs: TrainingLog[]; // 단원 운동일지
   students: Student[]; // 단원 정보
-  programs: ClassProgram[]; // 수업 체크할 수업 (위버지니어스·스킬업 등)
+  programs: ClassProgram[]; // 수업 체크할 수업 (스킬업 등)
   classRecords: ClassRecord[]; // 날짜별 수업 출석·지각·결석
   rollGroups: ClassProgram[]; // 출석부 반 (초등부·주니어시범단·선수단·취미반·성인반)
   rollRecords: ClassRecord[]; // 날짜별 출석부 출석·지각·결석·이유
@@ -54,9 +54,11 @@ const STORAGE_KEY = "jidojin-board-v1";
 const ASSIGNEES = ["이감독", "허코치", "이감독, 허코치"];
 const STAFF = ["이감독", "허코치"]; // 수업 담당 지도진 선택지
 
+// 위버지니어스는 수업 출석 칸 없이 지도진 출근만 체크한다. 예전에 쌓인 출근 기록을 그대로 쓰려고 같은 번호를 쓴다
+const WEAVER_ID = "p1";
+
 // 처음 보여 줄 수업 예시 (요일·시간·신청 단원은 '수업 관리'에서 바꾼다)
 const DEFAULT_PROGRAMS: ClassProgram[] = [
-  { id: "p1", name: "위버지니어스", weekdays: [1, 3, 5], time: "16:00 - 16:50", staff: "이감독", students: ["예시 단원", "예시 단원2", "예시 단원3"] },
   { id: "p2", name: "스킬업", weekdays: [2, 4], time: "17:00 - 17:50", staff: "허코치", students: ["예시 단원", "예시 단원4", "예시 단원5"] },
 ];
 
@@ -166,7 +168,8 @@ function load(today: string): Loaded<BoardState> {
           consults: listOr<Consult>(saved.consults),
           logs: listOr<TrainingLog>(saved.logs),
           students: listOr<Student>(saved.students),
-          programs: listOr<ClassProgram>(saved.programs, DEFAULT_PROGRAMS), // 수업 체크가 생기기 전에 저장된 데이터
+          // 수업 체크가 생기기 전에 저장된 데이터는 예시로 채운다. 위버지니어스 수업 출석 칸은 없앴으므로 목록에서 뺀다 (출근 기록은 그대로)
+          programs: listOr<ClassProgram>(saved.programs, DEFAULT_PROGRAMS).filter((p) => !p.name.includes("위버지니어스")),
           classRecords: listOr<ClassRecord>(saved.classRecords),
           rollGroups: listOr<ClassProgram>(saved.rollGroups, DEFAULT_ROLL), // 출석부가 생기기 전에 저장된 데이터
           rollRecords: listOr<ClassRecord>(saved.rollRecords),
@@ -412,7 +415,7 @@ export default function Board() {
     </section>
   );
 
-  // 위버지니어스·스킬업은 수업마다 따로 칸을 둔다. 한 칸에서 고치거나 지우거나 더한 내용은 전체 목록에 다시 끼워 넣는다
+  // 스킬업 등 수업은 수업마다 따로 칸을 둔다. 한 칸에서 고치거나 지우거나 더한 내용은 전체 목록에 다시 끼워 넣는다
   const specialProps = {
     view,
     records: board.classRecords,
@@ -492,28 +495,23 @@ export default function Board() {
         </main>
       )}
 
-      {/* 위버지니어스·스킬업: 수업마다 단독 칸으로 출석·지각·결석과 담당 지도진을 체크한다 */}
+      {/* 위버지니어스: 지도진 출근만 / 스킬업 등: 수업마다 단독 칸으로 출석·지각·결석과 담당 지도진을 체크한다 */}
       {tab === "special" && (
         <main className="mx-auto max-w-5xl space-y-5 px-4 py-6">
           {dateHeader("위버·스킬업")}
+          <StaffAttendance
+            view={view}
+            classId={WEAVER_ID}
+            className="위버지니어스"
+            staffList={STAFF}
+            logs={board.staffLogs}
+            onLogs={(staffLogs) => setState((s) => ({ ...s, staffLogs }))}
+          />
           {board.programs.length === 0 ? (
-            <Classes {...specialProps} title="위버지니어스·스킬업" programs={[]} onPrograms={(programs) => setState((s) => ({ ...s, programs }))} />
+            <Classes {...specialProps} title="스킬업" programs={[]} onPrograms={(programs) => setState((s) => ({ ...s, programs }))} />
           ) : (
             board.programs.map((p) => (
-              <div key={p.id} className="space-y-3">
-                <Classes {...specialProps} title={p.name} programs={[p]} onPrograms={(next) => replaceProgram(p.id, next)} />
-                {/* 위버지니어스는 지도진 출근(날짜·시각·횟수·수업 내용)도 따로 체크한다 */}
-                {p.name.includes("위버지니어스") && (
-                  <StaffAttendance
-                    view={view}
-                    classId={p.id}
-                    className={p.name}
-                    staffList={STAFF}
-                    logs={board.staffLogs}
-                    onLogs={(staffLogs) => setState((s) => ({ ...s, staffLogs }))}
-                  />
-                )}
-              </div>
+              <Classes key={p.id} {...specialProps} title={p.name} programs={[p]} onPrograms={(next) => replaceProgram(p.id, next)} />
             ))
           )}
         </main>
