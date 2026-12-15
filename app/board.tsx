@@ -572,7 +572,7 @@ export default function Board() {
               >
                 ◀
               </button>
-              <h1 className="font-display text-4xl tracking-tight sm:text-5xl">{labelDate(view)}</h1>
+              <h1 className="font-display text-3xl tracking-tight whitespace-nowrap sm:text-5xl">{labelDate(view)}</h1>
               <button
                 onClick={() => goTo(addDays(view, 1))}
                 aria-label="다음 날"

@@ -2,14 +2,13 @@ import type { Metadata, Viewport } from "next";
 // 프리텐다드: 오래 읽어도 편한 무료 한글 글씨체.
 // 글자 묶음별로 나뉜 파일이라 휴대폰은 화면에 나온 글자 묶음만 내려받는다.
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
-import { Gowun_Dodum, Jua } from "next/font/google";
+import { Dongle } from "next/font/google";
 import "./globals.css";
 
-// 귀여운 글씨체: 제목·탭·큰 숫자는 주아, 본문은 둥근 고운돋움.
+// 귀여운 글씨체: 화면 전체를 동글동글한 "동글"로 쓴다 (제목은 굵게, 본문은 보통).
 // 만들 때(build) 글씨 파일을 받아 앱과 함께 올리므로, 사용하는 휴대폰은 구글에 따로 요청하지 않는다.
-// 프리텐다드는 두 글씨체가 아직 안 받아졌을 때 대신 보여 주는 글씨로 남겨 둔다.
-const jua = Jua({ weight: "400", subsets: ["latin"], variable: "--font-jua", display: "swap", preload: false });
-const gowun = Gowun_Dodum({ weight: "400", subsets: ["latin"], variable: "--font-gowun", display: "swap", preload: false });
+// 프리텐다드는 동글이 아직 안 받아졌을 때 대신 보여 주는 글씨로 남겨 둔다.
+const dongle = Dongle({ weight: ["400", "700"], subsets: ["latin"], variable: "--font-dongle", display: "swap", preload: false });
 
 export const metadata: Metadata = {
   title: "지도진 업무보드",
@@ -24,7 +23,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className={`h-full antialiased ${jua.variable} ${gowun.variable}`}>
+    <html lang="ko" className={`h-full antialiased ${dongle.variable}`}>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

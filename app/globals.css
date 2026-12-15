@@ -35,9 +35,9 @@
   --color-silver: #d3d5d8;
   --color-bronze: #ddb08f;
 
-  /* 귀여운 글씨체 (layout.tsx에서 불러옴): 본문 고운돋움, 제목 주아 */
-  --font-sans: var(--font-gowun), "Pretendard Variable", Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
-  --font-display: var(--font-jua), "Pretendard Variable", Pretendard, "Malgun Gothic", sans-serif;
+  /* 귀여운 글씨체 (layout.tsx에서 불러옴): 화면 전체 동글 */
+  --font-sans: var(--font-dongle), "Pretendard Variable", Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  --font-display: var(--font-dongle), "Pretendard Variable", Pretendard, "Malgun Gothic", sans-serif;
 }
 
 /* 기본 글자 크기를 16px → 17px로 키운다. 화면 전체의 글자·여백이 함께 조금 커진다 */
@@ -51,13 +51,16 @@ body {
   font-family: var(--font-sans);
   font-feature-settings: "tnum";
   line-height: 1.65;
+  /* 동글은 같은 크기에서도 글자가 작게 그려져서, 글자 키(x높이)를 기준으로 다른 글씨만큼 크게 보이게 맞춘다.
+     레이아웃(칸 크기)은 그대로 두고 글자만 커진다 */
+  font-size-adjust: 0.52;
   word-break: keep-all; /* 한글 단어가 줄 끝에서 중간에 끊기지 않게 */
 }
 
-/* 날짜·제목: 주아는 원래 통통한 글씨라 따로 굵게 만들지 않는다 (가짜 굵기는 글자가 뭉개진다) */
+/* 날짜·제목: 동글의 진짜 굵은 글씨(700)를 쓴다 */
 .font-display {
   font-family: var(--font-display);
-  font-weight: 400;
+  font-weight: 700;
   letter-spacing: 0;
 }
 
