@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { listOr, loadSaved, type Loaded } from "./lib/storage";
+import StorageWarning from "./storage-warning";
 
 // ── 데이터 모양 ────────────────────────────────────────────
 export type Medal = "금" | "은" | "동" | "입상" | "참가";
@@ -101,18 +103,22 @@ function seed(today: string): Competition[] {
   ];
 }
 
-function load(today: string): Competition[] {
-  try {
-    const raw = localStorage.getItem(COMPETITION_KEY);
-    if (raw) return (JSON.parse(raw) as Competition[]).map((c) => ({ ...c, participants: c.participants ?? [] }));
-  } catch {}
-  return seed(today);
+// 저장된 기록을 읽는다. 읽지 못하면 원래 기록을 따로 보관하고 예시 데이터를 보여 준다 (lib/storage.ts)
+function load(today: string): Loaded<Competition[]> {
+  return loadSaved(
+    COMPETITION_KEY,
+    (parsed) => {
+      if (!Array.isArray(parsed)) throw new Error("대회 기록의 모양이 예상과 다릅니다");
+      return (parsed as Competition[]).map((c) => ({ ...c, participants: listOr(c.participants) }));
+    },
+    () => seed(today),
+  );
 }
 
 // 일정·계획 탭에서 대회를 달력에 함께 보여 주려고 읽기 전용으로 꺼낸다
 export function readCompetitions(): Competition[] {
   const today = toKey(new Date());
-  const list = load(today);
+  const list = load(today).data;
   if (!localStorage.getItem(COMPETITION_KEY)) localStorage.setItem(COMPETITION_KEY, JSON.stringify(list));
   return list;
 }
@@ -120,13 +126,16 @@ export function readCompetitions(): Competition[] {
 // ── 화면 ─────────────────────────────────────────────────
 export default function Competitions({ studentNames }: { studentNames: string[] }) {
   const today = toKey(new Date());
-  const [list, setList] = useState<Competition[]>(() => load(today));
+  const [loaded] = useState(() => load(today));
+  const [list, setList] = useState<Competition[]>(loaded.data);
   const [year, setYear] = useState(fromKey(today).getFullYear());
   const [editing, setEditing] = useState<Competition | "new" | null>(null);
 
   useEffect(() => {
+    // 원래 기록을 보관하지 못한 채 읽기에 실패했다면, 원래 기록을 지키기 위해 덮어쓰지 않는다
+    if (!loaded.canSave) return;
     localStorage.setItem(COMPETITION_KEY, JSON.stringify(list));
-  }, [list]);
+  }, [list, loaded.canSave]);
 
   const ofYear = list.filter((c) => c.start.startsWith(String(year))).sort((a, b) => a.start.localeCompare(b.start));
   const tally = MEDALS.slice(0, 3).map((m) => ({ m, n: ofYear.flatMap((c) => c.participants).filter((p) => p.medal === m).length }));
@@ -169,6 +178,8 @@ export default function Competitions({ studentNames }: { studentNames: string[] 
   const e = editing && editing !== "new" ? editing : null;
 
   return (
+    <>
+    <StorageWarning loaded={loaded} label="대회" />
     <main className="mx-auto max-w-5xl space-y-4 px-4 py-6">
       <section className="flex flex-wrap items-center justify-between gap-3 panel px-4 py-3">
         <div className="flex items-center gap-2">
@@ -354,5 +365,6 @@ export default function Competitions({ studentNames }: { studentNames: string[] 
         </section>
       ))}
     </main>
+    </>
   );
 }

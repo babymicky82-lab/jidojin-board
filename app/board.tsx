@@ -7,6 +7,8 @@ import Schedule from "./schedule";
 import Competitions, { COMPETITION_KEY } from "./competitions";
 import FixedTasks from "./fixed-tasks";
 import { saveStudent } from "./lib/students";
+import { asRecord, listOr, loadSaved, objectOr, type Loaded } from "./lib/storage";
+import StorageWarning from "./storage-warning";
 import {
   DEFAULT_FIXED,
   SECTIONS,
@@ -114,34 +116,38 @@ function seed(today: string): BoardState {
   };
 }
 
-function load(today: string): BoardState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const saved = JSON.parse(raw) as BoardState;
-      const generated = saved.generated ?? [];
+// 저장된 기록을 읽는다. 읽지 못하면 원래 기록을 따로 보관하고 예시 데이터를 보여 준다 (lib/storage.ts)
+function load(today: string): Loaded<BoardState> {
+  return loadSaved(
+    STORAGE_KEY,
+    (parsed) => {
+      const saved = asRecord(parsed);
+      const generated = listOr<string>(saved.generated);
       return catchUp(
         {
-          ...saved,
+          // 일부 칸이 빠진 기록(예전 버전 등)도 화면이 열리도록 빈 값으로 채운다
+          tasks: listOr<Task>(saved.tasks),
+          notes: objectOr<Record<string, string>>(saved.notes, {}),
           generated,
           // 시작한 날이 없던 예전 데이터는 처음 업무를 만든 날을 시작한 날로 본다
-          startDate: saved.startDate ?? [...generated].sort()[0] ?? today,
-          fixed: saved.fixed ?? DEFAULT_FIXED, // 고정 업무 관리가 생기기 전에 저장된 데이터
-          consults: saved.consults ?? [],
-          logs: saved.logs ?? [],
-          students: saved.students ?? [],
+          startDate: typeof saved.startDate === "string" ? saved.startDate : ([...generated].sort()[0] ?? today),
+          fixed: listOr<FixedTemplate>(saved.fixed, DEFAULT_FIXED), // 고정 업무 관리가 생기기 전에 저장된 데이터
+          consults: listOr<Consult>(saved.consults),
+          logs: listOr<TrainingLog>(saved.logs),
+          students: listOr<Student>(saved.students),
         },
         today,
       );
-    }
-  } catch {}
-  return seed(today);
+    },
+    () => seed(today),
+  );
 }
 
 // ── 화면 ─────────────────────────────────────────────────
 export default function Board() {
   const today = useMemo(() => toKey(new Date()), []);
-  const [state, setState] = useState<BoardState>(() => load(today));
+  const [loaded] = useState(() => load(today));
+  const [state, setState] = useState<BoardState>(loaded.data);
   const [view, setView] = useState(today);
   const [reportingId, setReportingId] = useState<string | null>(null);
   const [reportText, setReportText] = useState("");
@@ -153,8 +159,10 @@ export default function Board() {
   const board = state;
 
   useEffect(() => {
+    // 원래 기록을 보관하지 못한 채 읽기에 실패했다면, 원래 기록을 지키기 위해 덮어쓰지 않는다
+    if (!loaded.canSave) return;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  }, [state]);
+  }, [state, loaded.canSave]);
 
   // 날짜를 옮길 때: 지난 날짜는 새로 만들지 않고, 앞으로의 날짜만 미리 만든다
   const goTo = (k: string) => {
@@ -367,6 +375,8 @@ export default function Board() {
           </nav>
         </div>
       </header>
+
+      <StorageWarning loaded={loaded} label="업무보드" />
 
       {tab === "schedule" && (
         <Schedule

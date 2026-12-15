@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { readCompetitions } from "./competitions";
+import { asRecord, listOr, loadSaved, objectOr, type Loaded } from "./lib/storage";
+import StorageWarning from "./storage-warning";
 
 // ── 데이터 모양 ────────────────────────────────────────────
 type Category = "대회" | "심사" | "행사" | "훈련" | "기타";
@@ -97,18 +99,24 @@ function seed(today: string): ScheduleState {
   };
 }
 
-function load(today: string): ScheduleState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw) as ScheduleState;
-  } catch {}
-  return seed(today);
+// 저장된 기록을 읽는다. 읽지 못하면 원래 기록을 따로 보관하고 예시 데이터를 보여 준다 (lib/storage.ts)
+function load(today: string): Loaded<ScheduleState> {
+  return loadSaved(
+    STORAGE_KEY,
+    (parsed) => {
+      const saved = asRecord(parsed);
+      // 일부 칸이 빠진 기록도 화면이 열리도록 빈 값으로 채운다
+      return { events: listOr<Event>(saved.events), plans: objectOr<Record<string, string>>(saved.plans, {}) };
+    },
+    () => seed(today),
+  );
 }
 
 // ── 화면 ─────────────────────────────────────────────────
 export default function Schedule({ onOpenDay }: { onOpenDay: (day: string) => void }) {
   const today = toKey(new Date());
-  const [state, setState] = useState<ScheduleState>(() => load(today));
+  const [loaded] = useState(() => load(today));
+  const [state, setState] = useState<ScheduleState>(loaded.data);
   const [mode, setMode] = useState<Mode>("월간");
   const [anchor, setAnchor] = useState(today);
   const [showAdd, setShowAdd] = useState(false);
@@ -129,8 +137,10 @@ export default function Schedule({ onOpenDay }: { onOpenDay: (day: string) => vo
   const isComp = (e: Event) => e.id.startsWith("c-");
 
   useEffect(() => {
+    // 원래 기록을 보관하지 못한 채 읽기에 실패했다면, 원래 기록을 지키기 위해 덮어쓰지 않는다
+    if (!loaded.canSave) return;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  }, [state]);
+  }, [state, loaded.canSave]);
 
   const a = fromKey(anchor);
   const year = a.getFullYear();
@@ -317,6 +327,8 @@ export default function Schedule({ onOpenDay }: { onOpenDay: (day: string) => vo
   const planLabel = { 연간: "연간 목표", 반기: "반기 목표", 월간: "이달 계획", 주간: "이번 주 계획", 일간: "이날 메모" }[mode];
 
   return (
+    <>
+    <StorageWarning loaded={loaded} label="일정·계획" />
     <main className="mx-auto max-w-5xl space-y-4 px-4 py-6">
       {/* 보기 전환 + 이동 */}
       <section className="flex flex-wrap items-center justify-between gap-3 panel px-4 py-3">
@@ -445,5 +457,6 @@ export default function Schedule({ onOpenDay }: { onOpenDay: (day: string) => vo
         </div>
       )}
     </main>
+    </>
   );
 }
