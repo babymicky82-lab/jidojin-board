@@ -1,7 +1,7 @@
 // 수업 체크 규칙 테스트: 요일에 맞는 수업만 보이고, 출석·지각·결석이 날짜별로 남는다
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { classesOn, countMarks, monthSummary, setMark, setStaff, type ClassProgram } from "./classes.ts";
+import { classesOn, countMarks, issuesOn, monthSummary, setMark, setReason, setStaff, toggleFollowed, type ClassProgram } from "./classes.ts";
 
 const skill: ClassProgram = {
   id: "c2",
@@ -45,10 +45,32 @@ test("한 달 기록에서 단원별 출석·지각·결석 날짜와 날짜별 
   r = setMark(r, skill, "2026-12-17", "예시 단원2", "결석", "t");
   r = setMark(r, skill, "2027-01-05", "예시 단원", "결석", "t"); // 다른 달은 빠진다
   const m = monthSummary(r, skill, "2026-12");
-  assert.deepEqual(m.lines[0], { student: "예시 단원", 출석: ["2026-12-15"], 지각: ["2026-12-17"], 결석: [] });
-  assert.deepEqual(m.lines[1], { student: "예시 단원2", 출석: [], 지각: [], 결석: ["2026-12-17"] });
+  assert.deepEqual(m.lines[0], { student: "예시 단원", 출석: ["2026-12-15"], 지각: ["2026-12-17"], 결석: [], 이유: {} });
+  assert.deepEqual(m.lines[1], { student: "예시 단원2", 출석: [], 지각: [], 결석: ["2026-12-17"], 이유: {} });
   assert.deepEqual(m.staffByDay, [
     { date: "2026-12-15", staff: "허코치" },
     { date: "2026-12-17", staff: "허코치" },
   ]);
+});
+
+test("지각·결석자 체크란: 이유와 확인 표시가 남고, 출석으로 바꾸면 함께 지워진다", () => {
+  let r = setMark([], skill, "2026-12-15", "예시 단원", "결석", "t");
+  r = setMark(r, skill, "2026-12-15", "예시 단원2", "지각", "t");
+  r = setReason(r, "2026-12-15", skill.id, "예시 단원", "감기 (어머니 전화)");
+  r = toggleFollowed(r, "2026-12-15", skill.id, "예시 단원");
+
+  const list = issuesOn([skill], r, "2026-12-15");
+  assert.deepEqual(
+    list.map((i) => [i.student, i.mark, i.reason, i.followed]),
+    [
+      ["예시 단원", "결석", "감기 (어머니 전화)", true],
+      ["예시 단원2", "지각", "", false],
+    ],
+  );
+  assert.deepEqual(monthSummary(r, skill, "2026-12").lines[0].이유, { "2026-12-15": "감기 (어머니 전화)" });
+
+  r = setMark(r, skill, "2026-12-15", "예시 단원", "출석", "t");
+  assert.equal(r[0].reasons?.["예시 단원"], undefined);
+  assert.equal(r[0].followed?.["예시 단원"], undefined);
+  assert.deepEqual(issuesOn([skill], r, "2026-12-15").map((i) => i.student), ["예시 단원2"]);
 });

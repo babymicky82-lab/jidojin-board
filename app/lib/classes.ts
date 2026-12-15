@@ -23,6 +23,8 @@ export type ClassRecord = {
   staff: string; // 그날 실제 담당한 지도진 (기본은 수업 담당)
   marks: Record<string, Mark>; // 단원 이름 → 출석·지각·결석
   checkedAt?: string; // 마지막으로 체크한 시각
+  reasons?: Record<string, string>; // 단원 이름 → 결석·지각 이유
+  followed?: Record<string, boolean>; // 단원 이름 → 지각·결석을 확인(연락)했는지
 };
 
 export const recordId = (date: string, classId: string) => `${date}:${classId}`;
@@ -47,7 +49,24 @@ export function setMark(
   const marks = { ...(old?.marks ?? {}) };
   if (marks[student] === mark) delete marks[student];
   else marks[student] = mark;
-  const next: ClassRecord = { id, date, classId: program.id, staff: old?.staff ?? program.staff, marks, checkedAt: at };
+  // 출석으로 바꾸거나 지우면, 그 단원의 결석·지각 이유와 확인 표시도 지운다
+  const reasons = { ...(old?.reasons ?? {}) };
+  const followed = { ...(old?.followed ?? {}) };
+  if (marks[student] !== "지각" && marks[student] !== "결석") {
+    delete reasons[student];
+    delete followed[student];
+  }
+  const next: ClassRecord = {
+    ...old,
+    id,
+    date,
+    classId: program.id,
+    staff: old?.staff ?? program.staff,
+    marks,
+    reasons,
+    followed,
+    checkedAt: at,
+  };
   return old ? records.map((r) => (r.id === id ? next : r)) : [...records, next];
 }
 
@@ -71,19 +90,60 @@ export function countMarks(record: ClassRecord | undefined, students: string[]) 
 }
 
 // 한 달 동안 수업별·단원별 출석 기록 (출석한 날, 지각한 날, 결석한 날, 그날 담당)
-export type MonthLine = { student: string; 출석: string[]; 지각: string[]; 결석: string[] };
+export type MonthLine = { student: string; 출석: string[]; 지각: string[]; 결석: string[]; 이유: Record<string, string> };
 export function monthSummary(records: ClassRecord[], program: ClassProgram, month: string) {
   const days = records
     .filter((r) => r.classId === program.id && r.date.startsWith(month))
     .sort((a, b) => a.date.localeCompare(b.date));
   const names = [...new Set([...program.students, ...days.flatMap((r) => Object.keys(r.marks))])];
   const lines: MonthLine[] = names.map((student) => {
-    const line: MonthLine = { student, 출석: [], 지각: [], 결석: [] };
+    const line: MonthLine = { student, 출석: [], 지각: [], 결석: [], 이유: {} };
     for (const r of days) {
       const m = r.marks[student];
       if (m) line[m].push(r.date);
+      const why = r.reasons?.[student];
+      if (why && m !== "출석") line.이유[r.date] = why;
     }
     return line;
   });
   return { lines, staffByDay: days.map((r) => ({ date: r.date, staff: r.staff })) };
+}
+
+// 결석·지각 이유를 적는다 (빈 칸이면 지운다)
+export function setReason(records: ClassRecord[], date: string, classId: string, student: string, reason: string): ClassRecord[] {
+  return records.map((r) => {
+    if (r.id !== recordId(date, classId)) return r;
+    const reasons = { ...(r.reasons ?? {}) };
+    if (reason.trim()) reasons[student] = reason;
+    else delete reasons[student];
+    return { ...r, reasons };
+  });
+}
+
+// 지각·결석자를 확인(연락)했는지 표시를 바꾼다
+export function toggleFollowed(records: ClassRecord[], date: string, classId: string, student: string): ClassRecord[] {
+  return records.map((r) => {
+    if (r.id !== recordId(date, classId)) return r;
+    const followed = { ...(r.followed ?? {}) };
+    if (followed[student]) delete followed[student];
+    else followed[student] = true;
+    return { ...r, followed };
+  });
+}
+
+// 그날 지각·결석한 단원 목록 (지각·결석자 체크란)
+export type Issue = { program: ClassProgram; student: string; mark: "지각" | "결석"; reason: string; followed: boolean };
+export function issuesOn(programs: ClassProgram[], records: ClassRecord[], date: string): Issue[] {
+  const out: Issue[] = [];
+  for (const p of classesOn(programs, date)) {
+    const r = records.find((x) => x.id === recordId(date, p.id));
+    if (!r) continue;
+    for (const s of p.students) {
+      const m = r.marks[s];
+      if (m === "지각" || m === "결석") {
+        out.push({ program: p, student: s, mark: m, reason: r.reasons?.[s] ?? "", followed: !!r.followed?.[s] });
+      }
+    }
+  }
+  return out;
 }

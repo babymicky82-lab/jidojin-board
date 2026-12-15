@@ -8,7 +8,10 @@ import {
   monthSummary,
   recordId,
   setMark,
+  setReason,
   setStaff,
+  issuesOn,
+  toggleFollowed,
   type ClassProgram,
   type ClassRecord,
   type Mark,
@@ -24,6 +27,8 @@ type Props = {
   now: () => string; // 체크한 시각
   onPrograms: (next: ClassProgram[]) => void;
   onRecords: (next: ClassRecord[]) => void;
+  title?: string; // 칸 제목 (기본: 수업 체크)
+  unit?: string; // "수업" 또는 "반"
 };
 
 // 표시별 색: 출석은 청, 지각은 금색, 결석은 홍
@@ -36,9 +41,22 @@ const md = (k: string) => {
   const d = fromKey(k);
   return `${d.getMonth() + 1}/${d.getDate()}`;
 };
+// 날짜 옆에 이유를 붙인다. 예: 12/15(감기)
+const withWhy = (k: string, why: Record<string, string>) => (why[k] ? `${md(k)}(${why[k]})` : md(k));
 
 // 수업 체크: 그날 요일에 열리는 수업마다 담당 지도진과 신청 단원의 출석·지각·결석을 체크한다
-export default function Classes({ view, programs, records, staffList, studentNames, now, onPrograms, onRecords }: Props) {
+export default function Classes({
+  view,
+  programs,
+  records,
+  staffList,
+  studentNames,
+  now,
+  onPrograms,
+  onRecords,
+  title = "수업 체크",
+  unit = "수업",
+}: Props) {
   const [panel, setPanel] = useState<"none" | "manage" | "month">("none");
   const today = classesOn(programs, view);
   const day = WEEK[fromKey(view).getDay()];
@@ -47,7 +65,7 @@ export default function Classes({ view, programs, records, staffList, studentNam
     <section className="panel bg-paper">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
         <div>
-          <h2 className="font-display text-xl">수업 체크</h2>
+          <h2 className="font-display text-xl">{title}</h2>
           <p className="text-sm text-mute">신청 단원의 출석·지각·결석과 그날 담당 지도진을 남깁니다</p>
         </div>
         <div className="flex gap-2 text-sm">
@@ -63,7 +81,7 @@ export default function Classes({ view, programs, records, staffList, studentNam
             aria-pressed={panel === "manage"}
             className="rounded-md border border-ink px-3 py-1.5 font-semibold hover:bg-ink hover:text-paper"
           >
-            수업 관리
+            {unit} 관리
           </button>
         </div>
       </div>
@@ -75,13 +93,14 @@ export default function Classes({ view, programs, records, staffList, studentNam
           studentNames={studentNames}
           onChange={onPrograms}
           onClose={() => setPanel("none")}
+          unit={unit}
         />
       )}
       {panel === "month" && <MonthView programs={programs} records={records} month={view.slice(0, 7)} first={today[0]?.id} />}
 
       {today.length === 0 ? (
         <p className="px-4 py-6 text-center text-sm text-mute">
-          이날({day})은 수업 체크할 수업이 없습니다. 수업 요일은 &lsquo;수업 관리&rsquo;에서 바꿀 수 있어요.
+          이날({day})은 체크할 {unit}이 없습니다. 요일은 &lsquo;{unit} 관리&rsquo;에서 바꿀 수 있어요.
         </p>
       ) : (
         <div className="divide-y divide-line">
@@ -120,14 +139,15 @@ export default function Classes({ view, programs, records, staffList, studentNam
                 </div>
 
                 {p.students.length === 0 ? (
-                  <p className="mt-2 text-sm text-mute">신청 단원이 없습니다. &lsquo;수업 관리&rsquo;에서 넣어 주세요.</p>
+                  <p className="mt-2 text-sm text-mute">단원이 없습니다. &lsquo;{unit} 관리&rsquo;에서 넣어 주세요.</p>
                 ) : (
                   <>
                     <ul className="mt-2 divide-y divide-line border-y border-line">
                       {p.students.map((s) => {
                         const m = rec?.marks[s];
+                        const late = m === "지각" || m === "결석";
                         return (
-                          <li key={s} className="flex items-center gap-2 py-1.5">
+                          <li key={s} className="flex flex-wrap items-center gap-2 py-1.5">
                             <span className="min-w-0 flex-1 truncate font-medium">{s}</span>
                             {MARKS.map((mark) => (
                               <button
@@ -141,6 +161,15 @@ export default function Classes({ view, programs, records, staffList, studentNam
                                 {mark}
                               </button>
                             ))}
+                            {late && (
+                              <input
+                                value={rec?.reasons?.[s] ?? ""}
+                                onChange={(e) => onRecords(setReason(records, view, p.id, s, e.target.value))}
+                                placeholder={m === "결석" ? "결석 이유 (예: 감기, 가족 행사)" : "지각 이유 (예: 학원 늦게 끝남)"}
+                                aria-label={`${s} ${m} 이유`}
+                                className="field w-full py-1 text-sm"
+                              />
+                            )}
                           </li>
                         );
                       })}
@@ -213,8 +242,8 @@ function MonthView({
               <tr key={l.student} className="border-b border-line">
                 <td className="px-2 py-1.5 font-medium">{l.student}</td>
                 <td className="px-2 py-1.5 text-center text-chung">{l.출석.length}회</td>
-                <td className="px-2 py-1.5">{l.지각.map(md).join(", ") || "-"}</td>
-                <td className="px-2 py-1.5 text-hong">{l.결석.map(md).join(", ") || "-"}</td>
+                <td className="px-2 py-1.5">{l.지각.map((d) => withWhy(d, l.이유)).join(", ") || "-"}</td>
+                <td className="px-2 py-1.5 text-hong">{l.결석.map((d) => withWhy(d, l.이유)).join(", ") || "-"}</td>
               </tr>
             ))}
           </tbody>
@@ -231,12 +260,14 @@ function ManagePrograms({
   studentNames,
   onChange,
   onClose,
+  unit,
 }: {
   programs: ClassProgram[];
   staffList: string[];
   studentNames: string[];
   onChange: (next: ClassProgram[]) => void;
   onClose: () => void;
+  unit: string;
 }) {
   const [editing, setEditing] = useState<string | "new" | null>(null);
   const save = (p: ClassProgram) => {
@@ -244,7 +275,7 @@ function ManagePrograms({
     setEditing(null);
   };
   const remove = (p: ClassProgram) => {
-    if (confirm(`"${p.name}" 수업을 삭제할까요? 지난 출석 기록은 남지만 이 수업은 더 나오지 않습니다.`)) {
+    if (confirm(`"${p.name}" ${unit}을(를) 삭제할까요? 지난 출석 기록은 남지만 이 ${unit}은(는) 더 나오지 않습니다.`)) {
       onChange(programs.filter((x) => x.id !== p.id));
     }
   };
@@ -253,11 +284,11 @@ function ManagePrograms({
   return (
     <div className="border-b border-line bg-mat px-4 py-3">
       <ul className="divide-y divide-line border-y border-line bg-paper">
-        {programs.length === 0 && <li className="px-3 py-2 text-sm text-mute">등록된 수업이 없습니다.</li>}
+        {programs.length === 0 && <li className="px-3 py-2 text-sm text-mute">등록된 {unit}이(가) 없습니다.</li>}
         {programs.map((p) =>
           editing === p.id ? (
             <li key={p.id} className="p-2">
-              <ProgramForm initial={p} staffList={staffList} studentNames={studentNames} onSave={save} onCancel={() => setEditing(null)} />
+              <ProgramForm initial={p} staffList={staffList} studentNames={studentNames} onSave={save} onCancel={() => setEditing(null)} unit={unit} />
             </li>
           ) : (
             <li key={p.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-3 py-2 text-sm">
@@ -281,12 +312,12 @@ function ManagePrograms({
       <div className="mt-3 flex flex-wrap items-start justify-between gap-2">
         {editing === "new" ? (
           <div className="w-full bg-paper p-2">
-            <ProgramForm initial={blank} staffList={staffList} studentNames={studentNames} onSave={save} onCancel={() => setEditing(null)} />
+            <ProgramForm initial={blank} staffList={staffList} studentNames={studentNames} onSave={save} onCancel={() => setEditing(null)} unit={unit} />
           </div>
         ) : (
           <>
             <button onClick={() => setEditing("new")} className="rounded-md bg-ink px-3 py-1.5 text-sm font-semibold text-paper hover:bg-chung">
-              + 수업 추가
+              + {unit} 추가
             </button>
             <button onClick={onClose} className="px-2 py-1.5 text-sm text-mute hover:text-ink">
               닫기
@@ -304,18 +335,20 @@ function ProgramForm({
   studentNames,
   onSave,
   onCancel,
+  unit,
 }: {
   initial: ClassProgram;
   staffList: string[];
   studentNames: string[];
   onSave: (p: ClassProgram) => void;
   onCancel: () => void;
+  unit: string;
 }) {
   const [d, setD] = useState(initial);
   const [studentsText, setStudentsText] = useState(initial.students.join(", "));
   const students = [...new Set(studentsText.split(/[,\n]/).map((s) => s.trim()).filter(Boolean))];
   const missing = [
-    !d.name.trim() && "수업 이름",
+    !d.name.trim() && `${unit} 이름`,
     !d.time.trim() && "시간",
     d.weekdays.length === 0 && "요일",
   ].filter(Boolean);
@@ -331,7 +364,7 @@ function ProgramForm({
       className="flex flex-wrap items-end gap-2 text-sm"
     >
       <label className="flex flex-col gap-1">
-        수업 이름
+        {unit} 이름
         <input value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} placeholder="예: 스킬업" className="field" />
       </label>
       <label className="flex flex-col gap-1">
@@ -403,10 +436,65 @@ function ProgramForm({
             disabled={missing.length > 0}
             className="rounded-md bg-chung px-4 py-1.5 font-semibold text-paper hover:bg-chung-deep disabled:bg-line disabled:text-mute"
           >
-            수업 저장
+            {unit} 저장
           </button>
         </span>
       </div>
     </form>
+  );
+}
+
+// 지각·결석자 체크란: 그날 지각·결석한 단원을 한곳에 모아, 이유를 받았는지와 확인(연락)했는지를 체크한다
+export function Absentees({
+  view,
+  programs,
+  records,
+  onRecords,
+}: {
+  view: string;
+  programs: ClassProgram[];
+  records: ClassRecord[];
+  onRecords: (next: ClassRecord[]) => void;
+}) {
+  const list = issuesOn(programs, records, view);
+  const late = list.filter((i) => i.mark === "지각").length;
+  const absent = list.length - late;
+  const open = list.filter((i) => !i.followed).length;
+
+  return (
+    <section className="panel bg-paper">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line px-4 py-3">
+        <h2 className="font-display text-xl">지각·결석자 체크</h2>
+        <p className="text-sm">
+          지각 {late} · <b className="text-hong">결석 {absent}</b>
+          {open > 0 ? <span className="text-hong"> · 확인 안 함 {open}</span> : list.length > 0 && <span className="text-chung"> · 모두 확인</span>}
+        </p>
+      </div>
+      {list.length === 0 ? (
+        <p className="px-4 py-5 text-center text-sm text-mute">이날 지각·결석한 단원이 없습니다. 아래 출석부에서 체크하면 여기에 모입니다.</p>
+      ) : (
+        <ul className="divide-y divide-line">
+          {list.map((i) => (
+            <li key={`${i.program.id}-${i.student}`} className={`flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 ${i.followed ? "opacity-60" : ""}`}>
+              <span className={`rounded-md border px-1.5 text-xs font-bold ${MARK_STYLE[i.mark]}`}>{i.mark}</span>
+              <span className="font-medium">{i.student}</span>
+              <span className="text-sm text-mute">{i.program.name}</span>
+              <span className={`order-last w-full text-sm sm:order-none sm:w-auto sm:min-w-0 sm:flex-1 ${i.reason ? "" : "text-hong"}`}>
+                {i.reason ? `이유: ${i.reason}` : "이유 미입력"}
+              </span>
+              <button
+                onClick={() => onRecords(toggleFollowed(records, view, i.program.id, i.student))}
+                aria-pressed={i.followed}
+                className={`ml-auto rounded-md border px-2.5 py-1 text-sm font-semibold ${
+                  i.followed ? "border-chung bg-chung-soft text-chung-deep" : "border-ink hover:bg-ink hover:text-paper"
+                }`}
+              >
+                {i.followed ? "✓ 확인함" : "확인"}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
