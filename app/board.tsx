@@ -183,7 +183,20 @@ export default function Board() {
       if (confirm(`"${t.content}" 완료 체크를 취소할까요?`)) update(t.id, { doneAt: undefined });
     } else {
       update(t.id, { doneAt: checkTime(view) });
+      setJustDone({ id: t.id, content: t.content });
     }
+  };
+
+  // 휴대폰에서 잘못 누른 완료 체크를 확인 창 없이 바로 되돌릴 수 있게, 체크 직후 5초 동안 안내를 띄운다
+  const [justDone, setJustDone] = useState<{ id: string; content: string } | null>(null);
+  useEffect(() => {
+    if (!justDone) return;
+    const timer = setTimeout(() => setJustDone(null), 5000);
+    return () => clearTimeout(timer);
+  }, [justDone]);
+  const undoDone = () => {
+    if (justDone) update(justDone.id, { doneAt: undefined });
+    setJustDone(null);
   };
 
   const saveReport = (id: string) => {
@@ -607,6 +620,20 @@ export default function Board() {
           </button>
         </div>
       </main>
+
+      {/* 완료 체크 직후 되돌리기 안내 (화면 아래 가운데) */}
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-20 flex justify-center px-4">
+        {justDone && (
+          <div className="pointer-events-auto flex max-w-md items-center gap-3 rounded-xl bg-ink px-4 py-3 text-sm text-paper shadow-lg">
+            <span className="min-w-0 truncate">
+              <b className="text-chung-soft">완료 체크</b> · {justDone.content}
+            </span>
+            <button onClick={undoDone} className="shrink-0 rounded-md border border-paper/40 px-2.5 py-1 font-semibold hover:bg-paper hover:text-ink">
+              되돌리기
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
