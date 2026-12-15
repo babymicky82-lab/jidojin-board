@@ -184,7 +184,7 @@ export default function Board() {
   const [reportText, setReportText] = useState("");
   const [showAdd, setShowAdd] = useState(false);
   const [showFixed, setShowFixed] = useState(false);
-  const [tab, setTab] = useState<"board" | "attendance" | "special" | "schedule" | "competitions">("board");
+  const [tab, setTab] = useState<"board" | "attendance" | "special" | "students" | "schedule" | "competitions">("board");
   const [scheduleKey, setScheduleKey] = useState(0);
 
   const board = state;
@@ -380,6 +380,7 @@ export default function Board() {
     ["board", "하루 업무"],
     ["attendance", "출석부"],
     ["special", "위버·스킬업"],
+    ["students", "단원·상담"],
     ["schedule", "일정·계획"],
     ["competitions", "대회"],
   ] as const;
@@ -440,13 +441,13 @@ export default function Board() {
               <div className="text-xs text-paper/60">Air Kick 태권도</div>
             </div>
           </div>
-          <nav className="order-last -mx-1 flex w-full gap-0.5 overflow-x-auto sm:order-none sm:mx-0 sm:w-auto sm:gap-1" aria-label="화면 이동">
+          <nav className="order-last grid w-full grid-cols-3 sm:order-none sm:flex sm:w-auto sm:gap-1" aria-label="화면 이동">
             {tabs.map(([k, label]) => (
               <button
                 key={k}
                 onClick={() => setTab(k)}
                 aria-current={tab === k ? "page" : undefined}
-                className={`shrink-0 border-b-4 px-2 pt-1 pb-2.5 text-sm font-semibold whitespace-nowrap sm:px-3 ${
+                className={`border-b-4 px-1 pt-1 pb-2 text-sm font-semibold whitespace-nowrap sm:px-3 sm:pb-2.5 ${
                   tab === k ? "border-paper text-paper" : "border-transparent text-paper/60 hover:text-paper"
                 }`}
               >
@@ -497,6 +498,37 @@ export default function Board() {
               <Classes key={p.id} {...specialProps} title={p.name} programs={[p]} onPrograms={(next) => replaceProgram(p.id, next)} />
             ))
           )}
+        </main>
+      )}
+
+      {/* 단원 관리·상담 기록·운동일지: 하루 업무에서 따로 떼어 낸 단독 화면 */}
+      {tab === "students" && (
+        <main className="mx-auto max-w-5xl space-y-5 px-4 py-6">
+          {dateHeader("단원·상담")}
+          <Consults
+            view={view}
+            consults={board.consults}
+            logs={board.logs}
+            students={board.students}
+            onAddConsult={(c) =>
+              setState((s) => ({
+                ...s,
+                consults: [...s.consults, { ...c, id: newId(), date: view, createdAt: checkTime(view) }],
+              }))
+            }
+            onDeleteConsult={(id) => setState((s) => ({ ...s, consults: s.consults.filter((c) => c.id !== id) }))}
+            onAddLog={(l) =>
+              setState((s) => ({
+                ...s,
+                logs: [...s.logs, { ...l, id: newId(), date: view, createdAt: checkTime(view) }],
+              }))
+            }
+            onDeleteLog={(id) => setState((s) => ({ ...s, logs: s.logs.filter((l) => l.id !== id) }))}
+            onSaveStudent={(st, oldName) =>
+              // 이름이 다른 단원과 겹치면 저장하지 않는다 (입력 폼에서 먼저 안내한다)
+              setState((s) => saveStudent(s, st, oldName))
+            }
+          />
         </main>
       )}
 
@@ -695,31 +727,6 @@ export default function Board() {
             </table>
           </div>
         </section>
-
-        <Consults
-          view={view}
-          consults={board.consults}
-          logs={board.logs}
-          students={board.students}
-          onAddConsult={(c) =>
-            setState((s) => ({
-              ...s,
-              consults: [...s.consults, { ...c, id: newId(), date: view, createdAt: checkTime(view) }],
-            }))
-          }
-          onDeleteConsult={(id) => setState((s) => ({ ...s, consults: s.consults.filter((c) => c.id !== id) }))}
-          onAddLog={(l) =>
-            setState((s) => ({
-              ...s,
-              logs: [...s.logs, { ...l, id: newId(), date: view, createdAt: checkTime(view) }],
-            }))
-          }
-          onDeleteLog={(id) => setState((s) => ({ ...s, logs: s.logs.filter((l) => l.id !== id) }))}
-          onSaveStudent={(st, oldName) =>
-            // 이름이 다른 단원과 겹치면 저장하지 않는다 (입력 폼에서 먼저 안내한다)
-            setState((s) => saveStudent(s, st, oldName))
-          }
-        />
 
         <div className="space-y-1 text-center text-xs text-mute">
           <p>화면 시안입니다. 데이터는 이 브라우저에만 저장되며, 다른 기기와 공유되지 않습니다.</p>
