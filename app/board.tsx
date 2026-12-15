@@ -45,7 +45,8 @@ type BoardState = {
   students: Student[]; // 단원 정보
   programs: ClassProgram[]; // 수업 체크할 수업 (스킬업 등)
   classRecords: ClassRecord[]; // 날짜별 수업 출석·지각·결석
-  rollGroups: ClassProgram[]; // 출석부 반 (초등부·주니어시범단·선수단·취미반·성인반)
+  rollGroups: ClassProgram[]; // 출석부 반 (성인부·초등부·주니어시범단·선수단·취미반·성인반)
+  rollAdded: string[]; // 나중에 기본 반에 더한 반 중 이미 한 번 넣어 준 반 번호 (지운 반이 다시 생기지 않게)
   rollRecords: ClassRecord[]; // 날짜별 출석부 출석·지각·결석·이유
   staffLogs: StaffLog[]; // 위버지니어스 지도진 출근 날짜·시각·수업 내용
 };
@@ -65,12 +66,20 @@ const DEFAULT_PROGRAMS: ClassProgram[] = [
 // 출석부 반 예시 (요일·시간·단원은 '반 관리'에서 바꾼다)
 const WEEKDAYS = [1, 2, 3, 4, 5];
 const DEFAULT_ROLL: ClassProgram[] = [
+  { id: "r6", name: "성인부", weekdays: WEEKDAYS, time: "09:00 - 10:00", staff: "허코치", students: ["예시 회원3", "예시 회원4"] },
   { id: "r1", name: "초등부", weekdays: WEEKDAYS, time: "15:00 - 15:50", staff: "허코치", students: ["예시 단원6", "예시 단원7", "예시 단원8"] },
   { id: "r2", name: "주니어시범단", weekdays: WEEKDAYS, time: "17:30 - 18:00", staff: "이감독", students: ["예시 단원2", "예시 단원3"] },
   { id: "r3", name: "선수단", weekdays: WEEKDAYS, time: "19:00 - 20:00", staff: "이감독", students: ["예시 단원", "예시 단원4", "예시 단원5"] },
   { id: "r4", name: "취미반", weekdays: [2, 4], time: "20:00 - 20:50", staff: "허코치", students: ["예시 단원9", "예시 단원10"] },
   { id: "r5", name: "성인반", weekdays: [1, 3, 5], time: "21:00 - 22:00", staff: "이감독", students: ["예시 회원1", "예시 회원2"] },
 ];
+
+// 출석부가 생긴 뒤에 더한 기본 반: 이미 저장된 기록이 있어도 한 번은 목록에 넣어 준다
+const LATER_ROLL = ["r6"];
+function addLaterRoll(groups: ClassProgram[], added: string[]) {
+  const extra = DEFAULT_ROLL.filter((g) => LATER_ROLL.includes(g.id) && !added.includes(g.id) && !groups.some((x) => x.id === g.id));
+  return [...extra, ...groups];
+}
 
 const labelDate = (k: string) => {
   const d = fromKey(k);
@@ -144,6 +153,7 @@ function seed(today: string): BoardState {
     programs: DEFAULT_PROGRAMS,
     classRecords: [],
     rollGroups: DEFAULT_ROLL,
+    rollAdded: LATER_ROLL,
     rollRecords: [],
     staffLogs: [],
   };
@@ -171,7 +181,9 @@ function load(today: string): Loaded<BoardState> {
           // 수업 체크가 생기기 전에 저장된 데이터는 예시로 채운다. 위버지니어스 수업 출석 칸은 없앴으므로 목록에서 뺀다 (출근 기록은 그대로)
           programs: listOr<ClassProgram>(saved.programs, DEFAULT_PROGRAMS).filter((p) => !p.name.includes("위버지니어스")),
           classRecords: listOr<ClassRecord>(saved.classRecords),
-          rollGroups: listOr<ClassProgram>(saved.rollGroups, DEFAULT_ROLL), // 출석부가 생기기 전에 저장된 데이터
+          // 출석부가 생기기 전에 저장된 데이터는 예시로 채우고, 나중에 더한 기본 반(성인부)은 한 번만 넣어 준다
+          rollGroups: addLaterRoll(listOr<ClassProgram>(saved.rollGroups, DEFAULT_ROLL), listOr<string>(saved.rollAdded)),
+          rollAdded: LATER_ROLL,
           rollRecords: listOr<ClassRecord>(saved.rollRecords),
           staffLogs: listOr<StaffLog>(saved.staffLogs),
         },
