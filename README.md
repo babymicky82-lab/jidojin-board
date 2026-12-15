@@ -1,36 +1,47 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 지도진 업무보드 (Air Kick 태권도)
 
-## Getting Started
+태권도장 **실장**이 **감독·코치**의 하루 업무 완료를 체크하고, 단원 출석과 상담·일정·대회를 한곳에서 관리하는 웹앱입니다.
 
-First, run the development server:
+> 지금은 **화면 시안 단계**입니다. 기록은 각자 쓰는 **브라우저에만 저장**되고, 로그인과 서버 저장(Supabase)은 다음 단계에서 붙입니다.
+> 처음 열면 보이는 단원·학부모 정보는 모두 **가짜 예시 값**입니다.
+
+## 왜 만들었나요
+
+하루 업무(매일 하는 고정 업무 + 하루 중 생기는 추가 지시·전달사항)가 말이나 단체 메신저로 흩어져, 누가 무엇을 끝냈는지 한눈에 보기 어려웠습니다. 특히 그날 못 끝낸 업무는 따로 챙기지 않으면 잊히기 쉬웠습니다. 자세한 배경은 [PRD.md](PRD.md)에 있습니다.
+
+## 화면 (위쪽 탭 6개)
+
+| 탭 | 하는 일 |
+| --- | --- |
+| 하루 업무 | 고정 업무·추가 지시 표, 실장 완료 체크(시각 기록, 5초 되돌리기), 미완료 전화 보고, **완료될 때까지 남는 미완료 반복 체크**, 고정 업무 관리 |
+| 출석부 | 초등부·주니어시범단·선수단·취미반·성인반의 출석·지각·결석과 이유, **지각·결석자 체크란**(확인 표시), 이달 출석 |
+| 위버·스킬업 | 수업별 출석·지각·결석과 그날 담당 지도진, 위버지니어스 **지도진 출근**(날짜·시각·이달 횟수·수업 내용) |
+| 단원·상담 | 단원 정보 카드(사진·연락처 등, 개인정보는 펼쳐야 보임), 상담 기록, 운동일지 |
+| 일정·계획 | 연간·반기·월간·주간·일간 일정과 기간별 목표 |
+| 대회 | 월별 대회의 기간·장소·숙소·식사, 참가 단원과 성적, 연간 메달 집계 |
+
+## 기획 문서
+
+- [PRD.md](PRD.md): 서비스 기획서 (배경, 목표, 사용자 흐름, 주요 기능, 범위, 보안, 기술 스택)
+- [PLAN.md](PLAN.md): 구현 계획 (성공 기준, 만드는 순서, 이미 된 것, 남은 문제)
+
+## 기술
+
+- **Next.js** (화면과 서버 코드를 한 프로젝트에서), **Vercel** 배포
+- **Tailwind CSS**, **프리텐다드** 글씨체
+- 다음 단계: **Supabase** (데이터·로그인·사진 보관)
+
+## 직접 실행하기
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev     # http://localhost:3000
+npm test        # 핵심 계산 자동 점검
+npm run lint
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 보안 메모
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `.env` 같은 비밀 값 파일과 `node_modules`는 `.gitignore`로 저장소에 올리지 않습니다.
+- 지금 시안에는 로그인이 없습니다. 실제 단원 개인정보는 로그인과 서버 저장이 붙은 뒤에 입력해야 합니다.
