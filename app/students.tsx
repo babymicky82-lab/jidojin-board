@@ -16,9 +16,10 @@ export type Student = {
   kakao?: string; // 카카오톡 ID
   note?: string; // 특이사항
   medical?: string; // 병원 진료 내용
+  graduated?: string; // 졸업한 날 (YYYY-MM-DD). 있으면 졸업생
 };
 
-type Field = { key: Exclude<keyof Student, "name" | "photo">; label: string; placeholder: string; long?: boolean };
+type Field = { key: Exclude<keyof Student, "name" | "photo" | "graduated">; label: string; placeholder: string; long?: boolean };
 
 const BASIC: Field[] = [
   { key: "school", label: "소속 학교", placeholder: "예: OO중학교 2학년" },
@@ -52,6 +53,12 @@ function shrinkPhoto(file: File): Promise<string> {
   });
 }
 
+// 오늘 날짜 (YYYY-MM-DD, 이 기기 시각 기준)
+const todayKey = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
 const telHref = (v: string) => `tel:${v.replace(/[^0-9+]/g, "")}`;
 
 // ── 단원 정보 카드 ───────────────────────────────────────
@@ -61,7 +68,7 @@ export function StudentCard({ student, onEdit }: { student: Student; onEdit: () 
   const hasPrivate = PRIVATE.some((f) => s[f.key]);
 
   return (
-    <div className="flex gap-4 border-l-4 border-chung bg-chung-soft/60 p-3">
+    <div className={`flex gap-4 border-l-4 p-3 ${s.graduated ? "border-mute bg-mat" : "border-chung bg-chung-soft/60"}`}>
       <div className="h-24 w-20 shrink-0 overflow-hidden rounded-md bg-line">
         {s.photo ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -73,6 +80,11 @@ export function StudentCard({ student, onEdit }: { student: Student; onEdit: () 
       <div className="min-w-0 flex-1 text-sm">
         <div className="flex flex-wrap items-center gap-2">
           <b className="text-base">{s.name}</b>
+          {s.graduated && (
+            <span className="rounded-full bg-ink px-2 py-0.5 text-xs font-semibold text-paper">
+              🎓 졸업 {s.graduated.replaceAll("-", ".")}
+            </span>
+          )}
           {s.school && <span className="text-mute">{s.school}</span>}
           <button onClick={onEdit} className="ml-auto text-xs text-chung hover:underline">
             단원 정보 수정
@@ -227,6 +239,30 @@ export function StudentForm({
             )}
           </label>
           {BASIC.map(input)}
+          <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+            <label className="flex items-center gap-1.5 font-semibold">
+              <input
+                type="checkbox"
+                checked={!!draft.graduated}
+                onChange={(e) => set("graduated", e.target.checked ? todayKey() : "")}
+                className="h-4 w-4 accent-chung"
+              />
+              졸업생
+            </label>
+            {draft.graduated && (
+              <label className="flex items-center gap-1.5">
+                졸업한 날
+                <input
+                  type="date"
+                  required
+                  value={draft.graduated}
+                  onChange={(e) => set("graduated", e.target.value)}
+                  className="field"
+                />
+              </label>
+            )}
+            <span className="text-xs text-mute">졸업생은 출석부·수업·대회의 이름 고르기에서 빠지고, 기록은 그대로 남습니다.</span>
+          </div>
         </div>
       </div>
       <fieldset className="grid gap-2 rounded border border-dashed border-line p-2 sm:grid-cols-2">

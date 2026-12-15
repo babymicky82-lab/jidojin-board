@@ -1,7 +1,7 @@
 // 단원 저장 규칙 테스트: 이름이 겹치면 다른 단원의 정보를 덮어쓰지 않는다
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { nameProblem, saveStudent } from "./students.ts";
+import { activeNames, nameProblem, saveStudent } from "./students.ts";
 import type { Student } from "../students";
 
 const data = () => ({
@@ -37,4 +37,9 @@ test("자기 이름 그대로 저장하면 정보만 바뀐다", () => {
   const out = saveStudent(data(), { name: "예시 단원", school: "OO중학교" }, "예시 단원");
   assert.equal(out.students.length, 2);
   assert.equal(out.students[0].school, "OO중학교");
+});
+
+test("졸업생은 출석부·수업·대회에서 고를 이름에서 빠진다", () => {
+  const students: Student[] = [{ name: "예시 단원" }, { name: "예시 졸업생", graduated: "2026-02-14" }];
+  assert.deepEqual(activeNames(students), ["예시 단원"]);
 });

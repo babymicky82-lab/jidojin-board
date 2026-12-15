@@ -61,7 +61,7 @@ type Props = {
   onSaveStudent: (s: Student, oldName?: string) => void;
 };
 
-type Panel = "consult" | "log" | "student" | null;
+type Panel = "consult" | "log" | "student" | "graduates" | null;
 
 export default function Consults(p: Props) {
   const [panel, setPanel] = useState<Panel>(null);
@@ -74,6 +74,8 @@ export default function Consults(p: Props) {
   const consults = (q ? p.consults.filter((c) => c.name.includes(q)) : p.consults.filter((c) => c.date === p.view)).sort(newest);
   const logs = (q ? p.logs.filter((l) => l.name.includes(q)) : p.logs.filter((l) => l.date === p.view)).sort(newest);
   const names = p.students.map((s) => s.name);
+  // 졸업생: 최근에 졸업한 단원부터
+  const graduates = p.students.filter((s) => s.graduated).sort((a, b) => b.graduated!.localeCompare(a.graduated!));
 
   const toggle = (next: Panel) => {
     setEditing(null);
@@ -139,6 +141,13 @@ export default function Consults(p: Props) {
           </button>
           <button onClick={() => toggle("student")} className="rounded-md px-3 py-1.5 text-sm font-semibold text-chung hover:bg-chung-soft">
             + 단원 등록
+          </button>
+          <button
+            onClick={() => toggle("graduates")}
+            aria-pressed={panel === "graduates"}
+            className={`rounded-md px-3 py-1.5 text-sm font-semibold ${panel === "graduates" ? "bg-ink text-paper" : "text-mute hover:bg-mat"}`}
+          >
+            🎓 졸업생 {graduates.length}명
           </button>
         </div>
         <datalist id="student-names">
@@ -244,8 +253,20 @@ export default function Consults(p: Props) {
         </div>
       )}
 
-      {/* 찾은 단원 정보 */}
-      {matched.length > 0 && (
+      {/* 졸업생 목록 */}
+      {panel === "graduates" && (
+        <div className="space-y-2 border-y border-line bg-mat px-4 py-3">
+          <p className="text-sm font-semibold">🎓 졸업생 {graduates.length}명</p>
+          {graduates.length === 0 ? (
+            <p className="text-sm text-mute">아직 졸업생이 없습니다. 단원 정보 수정에서 &quot;졸업생&quot;에 체크하면 여기에 모입니다.</p>
+          ) : (
+            graduates.map((s) => <StudentCard key={s.name} student={s} onEdit={() => { setPanel(null); setEditing(s); }} />)
+          )}
+        </div>
+      )}
+
+      {/* 찾은 단원 정보 (졸업생 목록을 펼쳤을 때는 겹치지 않게 숨긴다) */}
+      {panel !== "graduates" && matched.length > 0 && (
         <div className="space-y-2 border-b px-4 py-3">
           {matched.map((s) => (
             <StudentCard key={s.name} student={s} onEdit={() => { setPanel(null); setEditing(s); }} />

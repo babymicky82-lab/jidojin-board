@@ -6,7 +6,7 @@ import type { Student } from "./students";
 import Schedule from "./schedule";
 import Competitions, { COMPETITION_KEY } from "./competitions";
 import FixedTasks from "./fixed-tasks";
-import { saveStudent } from "./lib/students";
+import { activeNames, saveStudent } from "./lib/students";
 import { asRecord, listOr, loadSaved, objectOr, type Loaded } from "./lib/storage";
 import StorageWarning from "./storage-warning";
 import Classes, { Absentees } from "./classes";
@@ -507,7 +507,7 @@ export default function Board() {
             programs={board.rollGroups}
             records={board.rollRecords}
             staffList={STAFF}
-            studentNames={board.students.map((s) => s.name)}
+            studentNames={activeNames(board.students)}
             now={() => checkTime(view)}
             onPrograms={(rollGroups) => setState((s) => ({ ...s, rollGroups }))}
             onRecords={(rollRecords) => setState((s) => ({ ...s, rollRecords }))}
@@ -578,7 +578,7 @@ export default function Board() {
         />
       )}
 
-      {tab === "competitions" && <Competitions key={scheduleKey} studentNames={board.students.map((s) => s.name)} />}
+      {tab === "competitions" && <Competitions key={scheduleKey} studentNames={activeNames(board.students)} />}
 
       <main className={`mx-auto max-w-5xl space-y-5 px-4 py-6 ${tab === "board" ? "" : "hidden"}`}>
         {/* 날짜와 진행 막대: 업무 한 줄이 사선 하나. 완료하면 청색으로 찬다 */}

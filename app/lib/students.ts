@@ -5,6 +5,11 @@ import type { Student } from "../students";
 type Named = { name: string };
 type Data<C extends Named, L extends Named> = { students: Student[]; consults: C[]; logs: L[] };
 
+// 졸업하지 않은 단원 이름 (출석부·수업·대회에서 고를 이름)
+export function activeNames(students: Student[]): string[] {
+  return students.filter((s) => !s.graduated).map((s) => s.name);
+}
+
 // 이 이름을 쓸 수 없으면 그 이유를, 쓸 수 있으면 null
 export function nameProblem(students: Student[], name: string, oldName?: string): string | null {
   const n = name.trim();
