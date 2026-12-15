@@ -228,6 +228,8 @@ export default function Consults(p: Props) {
           <StudentForm
             key={editing?.name ?? "new"}
             initial={editing ?? { name: q && !matched.length ? q : "" }}
+            students={p.students}
+            oldName={editing?.name}
             onCancel={() => {
               setEditing(null);
               setPanel(null);

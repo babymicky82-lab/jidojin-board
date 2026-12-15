@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { nameProblem } from "./lib/students";
 
 // 단원 한 명의 기본 정보. 상담 기록과는 단원 이름으로 연결된다.
 export type Student = {
@@ -125,15 +126,20 @@ export function StudentCard({ student, onEdit }: { student: Student; onEdit: () 
 // ── 단원 정보 입력·수정 폼 ─────────────────────────────────
 export function StudentForm({
   initial,
+  students,
+  oldName,
   onSave,
   onCancel,
 }: {
   initial: Student;
+  students: Student[]; // 이미 등록된 단원 (이름 겹침 확인용)
+  oldName?: string; // 고치는 중이면 원래 이름
   onSave: (s: Student) => void;
   onCancel: () => void;
 }) {
   const [draft, setDraft] = useState<Student>(initial);
   const [photoError, setPhotoError] = useState("");
+  const [nameError, setNameError] = useState("");
   const set = (k: keyof Student, v: string) => setDraft((d) => ({ ...d, [k]: v || undefined }));
 
   const pickPhoto = async (file?: File) => {
@@ -172,7 +178,10 @@ export function StudentForm({
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (draft.name.trim()) onSave({ ...draft, name: draft.name.trim() });
+        // 다른 단원과 이름이 겹치면 그 단원의 정보를 덮어쓰게 되므로 저장하지 않는다
+        const problem = nameProblem(students, draft.name, oldName);
+        setNameError(problem ?? "");
+        if (!problem) onSave({ ...draft, name: draft.name.trim() });
       }}
       className="space-y-3 bg-paper p-3 text-sm"
     >
@@ -203,9 +212,19 @@ export function StudentForm({
             <input
               required
               value={draft.name}
-              onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
+              onChange={(e) => {
+                setDraft((d) => ({ ...d, name: e.target.value }));
+                setNameError("");
+              }}
+              aria-invalid={!!nameError}
+              aria-describedby={nameError ? "student-name-error" : undefined}
               className="field"
             />
+            {nameError && (
+              <span id="student-name-error" role="alert" className="text-xs font-medium text-hong">
+                {nameError}
+              </span>
+            )}
           </label>
           {BASIC.map(input)}
         </div>

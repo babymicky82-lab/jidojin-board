@@ -1,7 +1,7 @@
 // 핵심 규칙 테스트: npm test (node 내장 테스트 실행기)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyTemplates, carryOver, ensureDay, fixedTasksFor, type FixedTemplate, type Task } from "./tasks.ts";
+import { applyTemplates, carryOver, catchUp, ensureDay, fixedTasksFor, openDay, type FixedTemplate, type Task } from "./tasks.ts";
 
 let n = 0;
 const id = () => `t${n++}`;
@@ -29,10 +29,26 @@ test("고른 요일에만 고정 업무가 만들어진다", () => {
 });
 
 test("한 번 만든 날은 고정 업무가 바뀌어도 다시 만들지 않는다", () => {
-  const s = ensureDay({ tasks: [], generated: [], fixed: [tpl({})] }, MON, id);
+  const s = ensureDay({ tasks: [], generated: [], fixed: [tpl({})], startDate: MON }, MON, id);
   assert.equal(s.tasks.length, 1);
   const again = ensureDay({ ...s, fixed: [tpl({}), tpl({ id: "b" })] }, MON, id);
   assert.equal(again.tasks.length, 1);
+});
+
+test("앱을 열지 않은 날의 고정 업무도 만들어져 반복 체크에 남는다", () => {
+  // 월요일에 시작하고 수요일에 처음 다시 열었다 (화요일은 열지 않음)
+  const s = catchUp({ tasks: [] as Task[], generated: [MON], fixed: [tpl({})], startDate: MON }, WED, id);
+  assert.deepEqual(s.tasks.map((t) => t.date), [TUE, WED]);
+  assert.deepEqual(carryOver(s.tasks, WED).map((t) => t.date), [TUE]);
+});
+
+test("시작하기 전 지난 날짜를 열어도 업무가 새로 생기지 않는다", () => {
+  const start = { tasks: [] as Task[], generated: [] as string[], fixed: [tpl({})], startDate: TUE };
+  const s = openDay(start, MON, WED, id);
+  assert.equal(s.tasks.filter((t) => t.date === MON).length, 0);
+  assert.equal(carryOver(s.tasks, WED).length, 1); // 화요일 것 하나뿐
+  // 이미 만든 지난 날짜를 다시 열어도 늘어나지 않는다
+  assert.equal(openDay(s, TUE, WED, id).tasks.length, s.tasks.length);
 });
 
 test("고정 업무를 바꾸면 내일 이후 날짜에만 반영되고, 체크한 업무는 남는다", () => {

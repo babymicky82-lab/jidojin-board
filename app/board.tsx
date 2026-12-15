@@ -6,6 +6,7 @@ import type { Student } from "./students";
 import Schedule from "./schedule";
 import Competitions, { COMPETITION_KEY } from "./competitions";
 import FixedTasks from "./fixed-tasks";
+import { saveStudent } from "./lib/students";
 import {
   DEFAULT_FIXED,
   SECTIONS,
@@ -14,7 +15,8 @@ import {
   applyTemplates,
   carryOver,
   daysBetween,
-  ensureDay,
+  catchUp,
+  openDay,
   fixedTasksFor,
   fromKey,
   newId,
@@ -30,6 +32,7 @@ type BoardState = {
   tasks: Task[];
   notes: Record<string, string>; // 날짜별 특이사항
   generated: string[]; // 고정 업무를 이미 만든 날짜
+  startDate: string; // 업무보드를 쓰기 시작한 날
   fixed: FixedTemplate[]; // 실장이 관리하는 고정 업무
   consults: Consult[]; // 선수단 단원·학부모 상담 기록
   logs: TrainingLog[]; // 단원 운동일지
@@ -72,6 +75,7 @@ function seed(today: string): BoardState {
     tasks: [...yTasks, ...fixedTasksFor(everyDay, today)],
     notes: { [y]: "선발전 대비 연습 일정 학부모 공지 필요" },
     generated: [y, today],
+    startDate: y,
     fixed: DEFAULT_FIXED,
     consults: [
       {
@@ -115,9 +119,13 @@ function load(today: string): BoardState {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const saved = JSON.parse(raw) as BoardState;
-      return ensureDay(
+      const generated = saved.generated ?? [];
+      return catchUp(
         {
           ...saved,
+          generated,
+          // 시작한 날이 없던 예전 데이터는 처음 업무를 만든 날을 시작한 날로 본다
+          startDate: saved.startDate ?? [...generated].sort()[0] ?? today,
           fixed: saved.fixed ?? DEFAULT_FIXED, // 고정 업무 관리가 생기기 전에 저장된 데이터
           consults: saved.consults ?? [],
           logs: saved.logs ?? [],
@@ -148,11 +156,12 @@ export default function Board() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   }, [state]);
 
-  // 날짜를 옮길 때, 그날 고정 업무가 아직 없으면 만든다
+  // 날짜를 옮길 때: 지난 날짜는 새로 만들지 않고, 앞으로의 날짜만 미리 만든다
   const goTo = (k: string) => {
     setView(k);
-    setState((s) => ensureDay(s, k));
+    setState((s) => openDay(s, k, today));
   };
+  const beforeStart = view < board.startDate;
 
   const dayTasks = board.tasks.filter((t) => t.date === view);
   const carry = carryOver(board.tasks, view);
@@ -196,7 +205,13 @@ export default function Board() {
     setState((s) => ({ ...s, fixed: next, tasks: applyTemplates(s.tasks, s.generated, next, today) }));
 
   const resetDemo = () => {
-    if (!confirm("예시 데이터로 처음부터 다시 시작할까요? 지금까지 체크한 내용이 지워집니다.")) return;
+    // 되돌릴 수 없으므로 지워지는 것을 모두 알리고, 직접 "지우기"를 입력해야 진행한다
+    const typed = prompt(
+      "이 브라우저에 저장된 모든 기록이 지워지고 예시 데이터로 바뀝니다. 되돌릴 수 없습니다.\n\n" +
+        "지워지는 것: 업무 체크·미완료 보고·특이사항, 고정 업무, 단원 정보(사진·연락처 포함), 상담 기록, 운동일지, 일정·계획, 대회 기록\n\n" +
+        "계속하려면 아래에 지우기 라고 입력하세요.",
+    );
+    if (typed?.trim() !== "지우기") return;
     setState(seed(today));
     setView(today);
     localStorage.removeItem("jidojin-schedule-v1");
@@ -337,9 +352,6 @@ export default function Board() {
               </button>
             ))}
           </nav>
-          <button onClick={resetDemo} className="pb-3.5 text-xs text-paper/60 hover:text-paper">
-            예시 데이터로 초기화
-          </button>
         </div>
       </header>
 
@@ -509,7 +521,9 @@ export default function Board() {
                     ) : (
                       <tr>
                         <td colSpan={3} className="px-3 py-3 text-sm text-mute">
-                          이날 {sec} 업무가 없습니다. 위의 추가 지시로 넣을 수 있어요.
+                          {beforeStart
+                            ? `업무보드를 쓰기 시작한 ${labelDate(board.startDate)} 이전이라 기록이 없습니다.`
+                            : `이날 ${sec} 업무가 없습니다. 위의 추가 지시로 넣을 수 있어요.`}
                         </td>
                       </tr>
                     )}
@@ -557,19 +571,18 @@ export default function Board() {
           }
           onDeleteLog={(id) => setState((s) => ({ ...s, logs: s.logs.filter((l) => l.id !== id) }))}
           onSaveStudent={(st, oldName) =>
-            setState((s) => {
-              const others = s.students.filter((x) => x.name !== (oldName ?? st.name) && x.name !== st.name);
-              // 이름을 바꾸면 그 단원의 상담 기록·운동일지 이름도 함께 바꾼다
-              const rename = <T extends { name: string }>(arr: T[]) =>
-                oldName && oldName !== st.name ? arr.map((x) => (x.name === oldName ? { ...x, name: st.name } : x)) : arr;
-              return { ...s, students: [...others, st], consults: rename(s.consults), logs: rename(s.logs) };
-            })
+            // 이름이 다른 단원과 겹치면 저장하지 않는다 (입력 폼에서 먼저 안내한다)
+            setState((s) => saveStudent(s, st, oldName))
           }
         />
 
-        <p className="text-center text-xs text-mute">
-          화면 시안입니다. 데이터는 이 브라우저에만 저장되며, 다른 기기와 공유되지 않습니다.
-        </p>
+        <div className="space-y-1 text-center text-xs text-mute">
+          <p>화면 시안입니다. 데이터는 이 브라우저에만 저장되며, 다른 기기와 공유되지 않습니다.</p>
+          {/* 모든 기록을 지우는 버튼이라 머리줄에서 빼고 맨 아래에 둔다 */}
+          <button onClick={resetDemo} className="text-hong underline-offset-2 hover:underline">
+            모든 기록 지우고 예시 데이터로 되돌리기
+          </button>
+        </div>
       </main>
     </div>
   );

@@ -81,12 +81,38 @@ export function fixedTasksFor(templates: FixedTemplate[], date: string, makeId =
     }));
 }
 
-type DayState = { tasks: Task[]; generated: string[]; fixed: FixedTemplate[] };
+type DayState = {
+  tasks: Task[];
+  generated: string[]; // 고정 업무를 이미 만든 날짜
+  fixed: FixedTemplate[];
+  startDate: string; // 업무보드를 쓰기 시작한 날. 이보다 앞선 날짜에는 업무를 만들지 않는다
+};
 
 // 그날 고정 업무를 아직 만들지 않았으면 만든다. 한 번 만든 날은 다시 건드리지 않는다.
 export function ensureDay<S extends DayState>(s: S, day: string, makeId = newId): S {
-  if (s.generated.includes(day)) return s;
+  if (day < s.startDate || s.generated.includes(day)) return s;
   return { ...s, tasks: [...s.tasks, ...fixedTasksFor(s.fixed, day, makeId)], generated: [...s.generated, day] };
+}
+
+// 시작한 날부터 오늘까지 빠진 날의 고정 업무를 모두 만든다.
+// 앱을 열지 않은 날의 업무도 생겨야, 그날 못 한 업무가 반복 체크에 남는다.
+export function catchUp<S extends DayState>(s: S, today: string, makeId = newId): S {
+  const made = new Set(s.generated);
+  const missing: string[] = [];
+  for (let d = s.startDate; d <= today; d = addDays(d, 1)) if (!made.has(d)) missing.push(d);
+  if (!missing.length) return s;
+  return {
+    ...s,
+    tasks: [...s.tasks, ...missing.flatMap((d) => fixedTasksFor(s.fixed, d, makeId))],
+    generated: [...s.generated, ...missing],
+  };
+}
+
+// 화면에서 날짜를 열 때. 지난 날짜는 이미 catchUp으로 만들어져 있으므로 새로 만들지 않고,
+// 시작 전 날짜는 비워 둔다. 앞으로의 날짜만 미리 만들어 보여 준다.
+export function openDay<S extends DayState>(s: S, day: string, today: string, makeId = newId): S {
+  const upToToday = catchUp(s, today, makeId);
+  return day > today ? ensureDay(upToToday, day, makeId) : upToToday;
 }
 
 // 고정 업무를 바꾼 뒤, 내일 이후로 이미 만들어 둔 날짜에 바뀐 내용을 반영한다.
