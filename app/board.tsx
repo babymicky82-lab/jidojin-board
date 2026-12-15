@@ -45,7 +45,7 @@ type BoardState = {
   students: Student[]; // 단원 정보
   programs: ClassProgram[]; // 수업 체크할 수업 (스킬업 등)
   classRecords: ClassRecord[]; // 날짜별 수업 출석·지각·결석
-  rollGroups: ClassProgram[]; // 출석부 반 (성인부·초등부·주니어시범단·선수단·취미반·성인반)
+  rollGroups: ClassProgram[]; // 출석부 반 (성인부·초등부·주니어시범단·선수단·취미반)
   rollAdded: string[]; // 나중에 기본 반에 더한 반 중 이미 한 번 넣어 준 반 번호 (지운 반이 다시 생기지 않게)
   rollRecords: ClassRecord[]; // 날짜별 출석부 출석·지각·결석·이유
   staffLogs: StaffLog[]; // 위버지니어스 지도진 출근 날짜·시각·수업 내용
@@ -71,12 +71,14 @@ const DEFAULT_ROLL: ClassProgram[] = [
   { id: "r2", name: "주니어시범단", weekdays: WEEKDAYS, time: "17:30 - 18:00", staff: "이감독", students: ["예시 단원2", "예시 단원3"] },
   { id: "r3", name: "선수단", weekdays: WEEKDAYS, time: "19:00 - 20:00", staff: "이감독", students: ["예시 단원", "예시 단원4", "예시 단원5"] },
   { id: "r4", name: "취미반", weekdays: [2, 4], time: "20:00 - 20:50", staff: "허코치", students: ["예시 단원9", "예시 단원10"] },
-  { id: "r5", name: "성인반", weekdays: [1, 3, 5], time: "21:00 - 22:00", staff: "이감독", students: ["예시 회원1", "예시 회원2"] },
 ];
 
 // 출석부가 생긴 뒤에 더한 기본 반: 이미 저장된 기록이 있어도 한 번은 목록에 넣어 준다
 const LATER_ROLL = ["r6"];
+// 없앤 기본 반: 월·수·금 성인반(r5). 성인부로 합쳐서 저장된 기록에서도 뺀다 (지난 출석 기록은 그대로 남음)
+const REMOVED_ROLL = ["r5"];
 function addLaterRoll(groups: ClassProgram[], added: string[]) {
+  groups = groups.filter((g) => !REMOVED_ROLL.includes(g.id));
   const extra = DEFAULT_ROLL.filter((g) => LATER_ROLL.includes(g.id) && !added.includes(g.id) && !groups.some((x) => x.id === g.id));
   return [...extra, ...groups];
 }
