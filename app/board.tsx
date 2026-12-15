@@ -184,7 +184,7 @@ export default function Board() {
   const [reportText, setReportText] = useState("");
   const [showAdd, setShowAdd] = useState(false);
   const [showFixed, setShowFixed] = useState(false);
-  const [tab, setTab] = useState<"board" | "attendance" | "schedule" | "competitions">("board");
+  const [tab, setTab] = useState<"board" | "attendance" | "special" | "schedule" | "competitions">("board");
   const [scheduleKey, setScheduleKey] = useState(0);
 
   const board = state;
@@ -379,9 +379,45 @@ export default function Board() {
   const tabs = [
     ["board", "하루 업무"],
     ["attendance", "출석부"],
+    ["special", "위버·스킬업"],
     ["schedule", "일정·계획"],
     ["competitions", "대회"],
   ] as const;
+
+  // 출석부·위버·스킬업 화면 위쪽의 날짜 이동 줄
+  const dateHeader = (label: string) => (
+    <section className="flex items-center gap-x-1 pt-2 sm:gap-x-2">
+      <button onClick={() => goTo(addDays(view, -1))} aria-label="전날" className="h-9 w-9 rounded-md text-lg hover:bg-ink hover:text-paper">
+        ◀
+      </button>
+      <h1 className="font-display min-w-0 text-xl tracking-tight sm:text-4xl">
+        {labelDate(view)} <span className="block text-sm text-mute sm:inline sm:text-2xl">{label}</span>
+      </h1>
+      <button onClick={() => goTo(addDays(view, 1))} aria-label="다음 날" className="h-9 w-9 rounded-md text-lg hover:bg-ink hover:text-paper">
+        ▶
+      </button>
+      {view === today ? (
+        <span className="text-sm text-mute">오늘</span>
+      ) : (
+        <button onClick={() => goTo(today)} className="text-sm font-semibold text-chung hover:underline">
+          오늘로 돌아가기
+        </button>
+      )}
+    </section>
+  );
+
+  // 위버지니어스·스킬업은 수업마다 따로 칸을 둔다. 한 칸에서 고치거나 지우거나 더한 내용은 전체 목록에 다시 끼워 넣는다
+  const specialProps = {
+    view,
+    records: board.classRecords,
+    staffList: STAFF,
+    studentNames: board.students.map((s) => s.name),
+    now: () => checkTime(view),
+    onRecords: (classRecords: ClassRecord[]) => setState((s) => ({ ...s, classRecords })),
+  };
+  const replaceProgram = (id: string, next: ClassProgram[]) =>
+    setState((s) => ({ ...s, programs: s.programs.flatMap((x) => (x.id === id ? next : [x])) }));
+
   const carryLeft = carry.filter((t) => !t.doneAt).length;
 
   return (
@@ -404,13 +440,13 @@ export default function Board() {
               <div className="text-xs text-paper/60">Air Kick 태권도</div>
             </div>
           </div>
-          <nav className="order-last flex w-full gap-1 sm:order-none sm:w-auto" aria-label="화면 이동">
+          <nav className="order-last -mx-1 flex w-full gap-0.5 overflow-x-auto sm:order-none sm:mx-0 sm:w-auto sm:gap-1" aria-label="화면 이동">
             {tabs.map(([k, label]) => (
               <button
                 key={k}
                 onClick={() => setTab(k)}
                 aria-current={tab === k ? "page" : undefined}
-                className={`border-b-4 px-3 pt-1 pb-2.5 text-sm font-semibold whitespace-nowrap ${
+                className={`shrink-0 border-b-4 px-2 pt-1 pb-2.5 text-sm font-semibold whitespace-nowrap sm:px-3 ${
                   tab === k ? "border-paper text-paper" : "border-transparent text-paper/60 hover:text-paper"
                 }`}
               >
@@ -426,24 +462,7 @@ export default function Board() {
       {/* 출석부: 반별 출석·지각·결석과 이유, 지각·결석자 확인 */}
       {tab === "attendance" && (
         <main className="mx-auto max-w-5xl space-y-5 px-4 py-6">
-          <section className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-2">
-            <button onClick={() => goTo(addDays(view, -1))} aria-label="전날" className="h-9 w-9 rounded-md text-lg hover:bg-ink hover:text-paper">
-              ◀
-            </button>
-            <h1 className="font-display text-2xl tracking-tight sm:text-4xl">
-              {labelDate(view)} <span className="text-lg text-mute sm:text-2xl">출석부</span>
-            </h1>
-            <button onClick={() => goTo(addDays(view, 1))} aria-label="다음 날" className="h-9 w-9 rounded-md text-lg hover:bg-ink hover:text-paper">
-              ▶
-            </button>
-            {view === today ? (
-              <span className="text-sm text-mute">오늘</span>
-            ) : (
-              <button onClick={() => goTo(today)} className="text-sm font-semibold text-chung hover:underline">
-                오늘로 돌아가기
-              </button>
-            )}
-          </section>
+          {dateHeader("출석부")}
 
           <Absentees
             view={view}
@@ -464,6 +483,20 @@ export default function Board() {
             onPrograms={(rollGroups) => setState((s) => ({ ...s, rollGroups }))}
             onRecords={(rollRecords) => setState((s) => ({ ...s, rollRecords }))}
           />
+        </main>
+      )}
+
+      {/* 위버지니어스·스킬업: 수업마다 단독 칸으로 출석·지각·결석과 담당 지도진을 체크한다 */}
+      {tab === "special" && (
+        <main className="mx-auto max-w-5xl space-y-5 px-4 py-6">
+          {dateHeader("위버·스킬업")}
+          {board.programs.length === 0 ? (
+            <Classes {...specialProps} title="위버지니어스·스킬업" programs={[]} onPrograms={(programs) => setState((s) => ({ ...s, programs }))} />
+          ) : (
+            board.programs.map((p) => (
+              <Classes key={p.id} {...specialProps} title={p.name} programs={[p]} onPrograms={(next) => replaceProgram(p.id, next)} />
+            ))
+          )}
         </main>
       )}
 
@@ -662,17 +695,6 @@ export default function Board() {
             </table>
           </div>
         </section>
-
-        <Classes
-          view={view}
-          programs={board.programs}
-          records={board.classRecords}
-          staffList={STAFF}
-          studentNames={board.students.map((s) => s.name)}
-          now={() => checkTime(view)}
-          onPrograms={(programs) => setState((s) => ({ ...s, programs }))}
-          onRecords={(classRecords) => setState((s) => ({ ...s, classRecords }))}
-        />
 
         <Consults
           view={view}
