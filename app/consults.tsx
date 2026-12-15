@@ -131,10 +131,10 @@ export default function Consults(p: Props) {
               지우기
             </button>
           )}
-          <button onClick={() => toggle("consult")} className="rounded-md bg-ink px-3 py-1.5 text-sm font-semibold text-paper hover:bg-chung">
+          <button onClick={() => toggle("consult")} className="rounded-md bg-chung px-3 py-1.5 text-sm font-semibold text-paper hover:bg-chung-deep">
             + 상담 기록
           </button>
-          <button onClick={() => toggle("log")} className="rounded-md border-2 border-ink px-3 py-1 text-sm font-semibold hover:bg-ink hover:text-paper">
+          <button onClick={() => toggle("log")} className="rounded-md border-2 border-chung px-3 py-1 text-sm font-semibold text-chung-deep hover:bg-chung-soft">
             + 운동일지
           </button>
           <button onClick={() => toggle("student")} className="rounded-md px-3 py-1.5 text-sm font-semibold text-chung hover:bg-chung-soft">

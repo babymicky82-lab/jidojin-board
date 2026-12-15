@@ -337,18 +337,18 @@ export default function Schedule({ onOpenDay }: { onOpenDay: (day: string) => vo
             <button
               key={m}
               onClick={() => setMode(m)}
-              className={`px-3 py-1.5 text-sm font-semibold ${mode === m ? "bg-ink text-paper" : "bg-paper text-mute hover:bg-mat"}`}
+              className={`px-3 py-1.5 text-sm font-semibold ${mode === m ? "bg-chung text-paper" : "bg-paper text-mute hover:bg-mat"}`}
             >
               {m}
             </button>
           ))}
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={() => setAnchor(period.move(-1))} className="h-8 w-8 rounded-md hover:bg-ink hover:text-paper">
+          <button onClick={() => setAnchor(period.move(-1))} className="h-8 w-8 rounded-md hover:bg-chung-soft hover:text-chung-deep">
             ◀
           </button>
           <h1 className="min-w-0 text-center font-display text-xl sm:min-w-48 sm:text-2xl tracking-tight">{period.title}</h1>
-          <button onClick={() => setAnchor(period.move(1))} className="h-8 w-8 rounded-md hover:bg-ink hover:text-paper">
+          <button onClick={() => setAnchor(period.move(1))} className="h-8 w-8 rounded-md hover:bg-chung-soft hover:text-chung-deep">
             ▶
           </button>
           <button onClick={() => setAnchor(today)} className="ml-1 shrink-0 text-sm text-chung hover:underline">
@@ -357,7 +357,7 @@ export default function Schedule({ onOpenDay }: { onOpenDay: (day: string) => vo
         </div>
         <button
           onClick={() => setShowAdd((v) => !v)}
-          className="rounded-md bg-ink px-3 py-1.5 text-sm font-semibold text-paper hover:bg-chung"
+          className="rounded-md bg-chung px-3 py-1.5 text-sm font-semibold text-paper hover:bg-chung-deep"
         >
           + 일정 추가
         </button>

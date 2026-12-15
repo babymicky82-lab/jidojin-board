@@ -85,7 +85,7 @@ export default function FixedTasks({ templates, assignees, onChange, onClose }: 
         ) : (
           <button
             onClick={() => setEditing("new")}
-            className="rounded-md bg-ink px-3 py-1.5 text-sm font-semibold text-paper hover:bg-chung"
+            className="rounded-md bg-chung px-3 py-1.5 text-sm font-semibold text-paper hover:bg-chung-deep"
           >
             + 고정 업무 추가
           </button>
@@ -173,7 +173,7 @@ function TemplateForm({
                 aria-pressed={on}
                 onClick={() => toggleDay(day)}
                 className={`-ml-px h-8 w-8 border text-sm font-semibold first:ml-0 ${
-                  on ? "relative z-[1] border-ink bg-ink text-paper" : "border-line bg-paper text-mute hover:text-ink"
+                  on ? "relative z-[1] border-chung bg-chung text-paper" : "border-line bg-paper text-mute hover:text-ink"
                 }`}
               >
                 {WEEK[day]}

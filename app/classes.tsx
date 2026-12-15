@@ -72,14 +72,14 @@ export default function Classes({
           <button
             onClick={() => setPanel(panel === "month" ? "none" : "month")}
             aria-pressed={panel === "month"}
-            className="rounded-md border border-ink px-3 py-1.5 font-semibold hover:bg-ink hover:text-paper"
+            className="rounded-md border border-chung px-3 py-1.5 font-semibold text-chung-deep hover:bg-chung-soft"
           >
             이달 출석 보기
           </button>
           <button
             onClick={() => setPanel(panel === "manage" ? "none" : "manage")}
             aria-pressed={panel === "manage"}
-            className="rounded-md border border-ink px-3 py-1.5 font-semibold hover:bg-ink hover:text-paper"
+            className="rounded-md border border-chung px-3 py-1.5 font-semibold text-chung-deep hover:bg-chung-soft"
           >
             {unit} 관리
           </button>
@@ -316,7 +316,7 @@ function ManagePrograms({
           </div>
         ) : (
           <>
-            <button onClick={() => setEditing("new")} className="rounded-md bg-ink px-3 py-1.5 text-sm font-semibold text-paper hover:bg-chung">
+            <button onClick={() => setEditing("new")} className="rounded-md bg-chung px-3 py-1.5 text-sm font-semibold text-paper hover:bg-chung-deep">
               + {unit} 추가
             </button>
             <button onClick={onClose} className="px-2 py-1.5 text-sm text-mute hover:text-ink">
@@ -391,7 +391,7 @@ function ProgramForm({
                 aria-pressed={on}
                 onClick={() => toggleDay(day)}
                 className={`-ml-px h-8 w-8 border text-sm font-semibold first:ml-0 ${
-                  on ? "relative z-[1] border-ink bg-ink text-paper" : "border-line bg-paper text-mute hover:text-ink"
+                  on ? "relative z-[1] border-chung bg-chung text-paper" : "border-line bg-paper text-mute hover:text-ink"
                 }`}
               >
                 {WEEK[day]}
@@ -486,7 +486,7 @@ export function Absentees({
                 onClick={() => onRecords(toggleFollowed(records, view, i.program.id, i.student))}
                 aria-pressed={i.followed}
                 className={`ml-auto rounded-md border px-2.5 py-1 text-sm font-semibold ${
-                  i.followed ? "border-chung bg-chung-soft text-chung-deep" : "border-ink hover:bg-ink hover:text-paper"
+                  i.followed ? "border-chung bg-chung-soft text-chung-deep" : "border-ink hover:bg-chung-soft hover:text-chung-deep"
                 }`}
               >
                 {i.followed ? "✓ 확인함" : "확인"}

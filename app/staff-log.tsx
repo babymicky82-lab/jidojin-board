@@ -39,7 +39,7 @@ export default function StaffAttendance({ view, classId, className, staffList, l
         <button
           onClick={() => setShowMonth(!showMonth)}
           aria-pressed={showMonth}
-          className="rounded-md border border-ink px-3 py-1.5 text-sm font-semibold hover:bg-ink hover:text-paper"
+          className="rounded-md border border-chung px-3 py-1.5 text-sm font-semibold text-chung-deep hover:bg-chung-soft"
         >
           이달 출근 기록
         </button>
@@ -119,7 +119,7 @@ export default function StaffAttendance({ view, classId, className, staffList, l
                 ) : (
                   <button
                     onClick={() => onLogs(toggleCheckIn(logs, view, classId, staff, nowTime()))}
-                    className="rounded-md border border-ink px-3 py-1 text-sm font-semibold hover:bg-ink hover:text-paper"
+                    className="rounded-md border border-chung px-3 py-1 text-sm font-semibold text-chung-deep hover:bg-chung-soft"
                   >
                     출근 체크
                   </button>

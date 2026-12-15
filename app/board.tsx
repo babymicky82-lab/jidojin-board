@@ -316,7 +316,7 @@ export default function Board() {
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <span
             className={`rounded-md px-1.5 py-px text-xs font-bold ${
-              t.kind === "고정" ? "border border-line text-mute" : "bg-ink text-paper"
+              t.kind === "고정" ? "border border-line text-mute" : "bg-chung-soft text-chung-deep"
             }`}
           >
             {t.kind}
@@ -337,7 +337,7 @@ export default function Board() {
               placeholder="전화로 보고받은 미완료 사유"
               className="field flex-1 text-sm"
             />
-            <button onClick={() => saveReport(t.id)} className="rounded-md bg-ink px-3 py-1 text-sm font-semibold text-paper">
+            <button onClick={() => saveReport(t.id)} className="rounded-md bg-chung px-3 py-1 text-sm font-semibold text-paper hover:bg-chung-deep">
               보고 저장
             </button>
             <button onClick={() => setReportingId(null)} className="px-2 py-1 text-sm text-mute">
@@ -353,7 +353,7 @@ export default function Board() {
           className={`w-20 sm:w-24rounded-md px-3 py-1.5 text-sm font-semibold ${
             t.doneAt
               ? "bg-chung text-paper hover:bg-chung-deep"
-              : "border-2 border-ink bg-paper hover:bg-ink hover:text-paper"
+              : "border-2 border-chung bg-paper text-chung-deep hover:bg-chung-soft"
           }`}
         >
           {t.doneAt ? "✓ 완료" : "완료 체크"}
@@ -378,7 +378,7 @@ export default function Board() {
   // 표 안의 구역 머리줄 (도복 띠처럼 먹색 띠)
   const bandRow = (label: string) => (
     <tr>
-      <td colSpan={3} className="bg-ink px-3 py-1.5 text-sm font-bold text-paper">
+      <td colSpan={3} className="bg-chung-soft px-3 py-1.5 text-sm font-bold text-chung-deep">
         {label}
       </td>
     </tr>
@@ -396,13 +396,13 @@ export default function Board() {
   // 출석부·위버·스킬업 화면 위쪽의 날짜 이동 줄
   const dateHeader = (label: string) => (
     <section className="flex items-center gap-x-1 pt-2 sm:gap-x-2">
-      <button onClick={() => goTo(addDays(view, -1))} aria-label="전날" className="h-9 w-9 rounded-md text-lg hover:bg-ink hover:text-paper">
+      <button onClick={() => goTo(addDays(view, -1))} aria-label="전날" className="h-9 w-9 rounded-md text-lg hover:bg-chung-soft hover:text-chung-deep">
         ◀
       </button>
       <h1 className="font-display min-w-0 text-xl tracking-tight sm:text-4xl">
         {labelDate(view)} <span className="block text-sm text-mute sm:inline sm:text-2xl">{label}</span>
       </h1>
-      <button onClick={() => goTo(addDays(view, 1))} aria-label="다음 날" className="h-9 w-9 rounded-md text-lg hover:bg-ink hover:text-paper">
+      <button onClick={() => goTo(addDays(view, 1))} aria-label="다음 날" className="h-9 w-9 rounded-md text-lg hover:bg-chung-soft hover:text-chung-deep">
         ▶
       </button>
       {view === today ? (
@@ -431,22 +431,22 @@ export default function Board() {
 
   return (
     <div className="min-h-screen bg-mat text-ink">
-      <header className="bg-ink text-paper">
+      <header className="border-b border-line bg-paper text-ink">
         <div className="mx-auto flex max-w-5xl flex-wrap items-end justify-between gap-x-6 gap-y-2 px-4 pt-3">
           <div className="flex items-center gap-3 pb-3">
-            {/* 로고 그림에서 독수리 모양만 잘라 흰색으로 뒤집어 보여 준다 */}
+            {/* 로고 그림에서 독수리 모양만 잘라 보여 준다 (밝은 머리줄이라 원래 검은색 그대로) */}
             <span className="relative block h-11 w-9 shrink-0 overflow-hidden" aria-hidden>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/brand/airkick-logo.gif"
                 alt=""
-                className="absolute max-w-none invert"
+                className="absolute max-w-none"
                 style={{ width: 122, left: -45, top: -28 }}
               />
             </span>
             <div className="leading-tight">
               <div className="font-display text-xl tracking-tight">지도진 업무보드</div>
-              <div className="text-xs text-paper/60">Air Kick 태권도</div>
+              <div className="text-xs text-mute">Air Kick 태권도</div>
             </div>
           </div>
           <nav className="order-last grid w-full grid-cols-3 sm:order-none sm:flex sm:w-auto sm:gap-1" aria-label="화면 이동">
@@ -456,7 +456,7 @@ export default function Board() {
                 onClick={() => setTab(k)}
                 aria-current={tab === k ? "page" : undefined}
                 className={`border-b-4 px-1 pt-1 pb-2 text-sm font-semibold whitespace-nowrap sm:px-3 sm:pb-2.5 ${
-                  tab === k ? "border-paper text-paper" : "border-transparent text-paper/60 hover:text-paper"
+                  tab === k ? "border-chung text-chung" : "border-transparent text-mute hover:text-ink"
                 }`}
               >
                 {label}
@@ -568,7 +568,7 @@ export default function Board() {
               <button
                 onClick={() => goTo(addDays(view, -1))}
                 aria-label="전날"
-                className="h-9 w-9 rounded-md text-lg hover:bg-ink hover:text-paper"
+                className="h-9 w-9 rounded-md text-lg hover:bg-chung-soft hover:text-chung-deep"
               >
                 ◀
               </button>
@@ -576,7 +576,7 @@ export default function Board() {
               <button
                 onClick={() => goTo(addDays(view, 1))}
                 aria-label="다음 날"
-                className="h-9 w-9 rounded-md text-lg hover:bg-ink hover:text-paper"
+                className="h-9 w-9 rounded-md text-lg hover:bg-chung-soft hover:text-chung-deep"
               >
                 ▶
               </button>
@@ -644,7 +644,7 @@ export default function Board() {
                   setShowFixed(false);
                 }}
                 aria-expanded={showAdd}
-                className="rounded-md bg-ink px-3 py-1.5 text-sm font-semibold text-paper hover:bg-chung"
+                className="rounded-md bg-chung px-3 py-1.5 text-sm font-semibold text-paper hover:bg-chung-deep"
               >
                 {showAdd ? "닫기" : "+ 추가 지시"}
               </button>

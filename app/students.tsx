@@ -61,7 +61,7 @@ export function StudentCard({ student, onEdit }: { student: Student; onEdit: () 
   const hasPrivate = PRIVATE.some((f) => s[f.key]);
 
   return (
-    <div className="flex gap-4 border-l-4 border-ink bg-mat p-3">
+    <div className="flex gap-4 border-l-4 border-chung bg-chung-soft/60 p-3">
       <div className="h-24 w-20 shrink-0 overflow-hidden rounded-md bg-line">
         {s.photo ? (
           // eslint-disable-next-line @next/next/no-img-element
