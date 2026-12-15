@@ -66,21 +66,25 @@ const DEFAULT_PROGRAMS: ClassProgram[] = [
 // 출석부 반 예시 (요일·시간·단원은 '반 관리'에서 바꾼다)
 const WEEKDAYS = [1, 2, 3, 4, 5];
 const DEFAULT_ROLL: ClassProgram[] = [
-  { id: "r6", name: "성인부", weekdays: WEEKDAYS, time: "09:00 - 10:00", staff: "허코치", students: ["예시 회원3", "예시 회원4"] },
   { id: "r1", name: "초등부", weekdays: WEEKDAYS, time: "15:00 - 15:50", staff: "허코치", students: ["예시 단원6", "예시 단원7", "예시 단원8"] },
   { id: "r2", name: "주니어시범단", weekdays: WEEKDAYS, time: "17:30 - 18:00", staff: "이감독", students: ["예시 단원2", "예시 단원3"] },
   { id: "r3", name: "선수단", weekdays: WEEKDAYS, time: "19:00 - 20:00", staff: "이감독", students: ["예시 단원", "예시 단원4", "예시 단원5"] },
   { id: "r4", name: "취미반", weekdays: [2, 4], time: "20:00 - 20:50", staff: "허코치", students: ["예시 단원9", "예시 단원10"] },
+  { id: "r6", name: "성인부", weekdays: WEEKDAYS, time: "09:00 - 10:00", staff: "허코치", students: ["예시 회원3", "예시 회원4"] }, // 출석부 맨 끝에 보인다
 ];
 
 // 출석부가 생긴 뒤에 더한 기본 반: 이미 저장된 기록이 있어도 한 번은 목록에 넣어 준다
 const LATER_ROLL = ["r6"];
+// 한 번만 하는 정리: 앞에 넣었던 성인부를 맨 끝으로 옮긴다
+const ROLL_STEPS = [...LATER_ROLL, "r6-last"];
 // 없앤 기본 반: 월·수·금 성인반(r5). 성인부로 합쳐서 저장된 기록에서도 뺀다 (지난 출석 기록은 그대로 남음)
 const REMOVED_ROLL = ["r5"];
 function addLaterRoll(groups: ClassProgram[], added: string[]) {
   groups = groups.filter((g) => !REMOVED_ROLL.includes(g.id));
   const extra = DEFAULT_ROLL.filter((g) => LATER_ROLL.includes(g.id) && !added.includes(g.id) && !groups.some((x) => x.id === g.id));
-  return [...extra, ...groups];
+  let out = [...groups, ...extra];
+  if (!added.includes("r6-last")) out = [...out.filter((g) => g.id !== "r6"), ...out.filter((g) => g.id === "r6")];
+  return out;
 }
 
 const labelDate = (k: string) => {
@@ -155,7 +159,7 @@ function seed(today: string): BoardState {
     programs: DEFAULT_PROGRAMS,
     classRecords: [],
     rollGroups: DEFAULT_ROLL,
-    rollAdded: LATER_ROLL,
+    rollAdded: ROLL_STEPS,
     rollRecords: [],
     staffLogs: [],
   };
@@ -185,7 +189,7 @@ function load(today: string): Loaded<BoardState> {
           classRecords: listOr<ClassRecord>(saved.classRecords),
           // 출석부가 생기기 전에 저장된 데이터는 예시로 채우고, 나중에 더한 기본 반(성인부)은 한 번만 넣어 준다
           rollGroups: addLaterRoll(listOr<ClassProgram>(saved.rollGroups, DEFAULT_ROLL), listOr<string>(saved.rollAdded)),
-          rollAdded: LATER_ROLL,
+          rollAdded: ROLL_STEPS,
           rollRecords: listOr<ClassRecord>(saved.rollRecords),
           staffLogs: listOr<StaffLog>(saved.staffLogs),
         },
@@ -492,11 +496,13 @@ export default function Board() {
             programs={board.rollGroups}
             records={board.rollRecords}
             onRecords={(rollRecords) => setState((s) => ({ ...s, rollRecords }))}
+            byTime={false}
           />
 
           <Classes
             title="출석부"
             unit="반"
+            byTime={false}
             view={view}
             programs={board.rollGroups}
             records={board.rollRecords}

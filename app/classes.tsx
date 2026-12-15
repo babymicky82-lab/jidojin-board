@@ -29,6 +29,7 @@ type Props = {
   onRecords: (next: ClassRecord[]) => void;
   title?: string; // 칸 제목 (기본: 수업 체크)
   unit?: string; // "수업" 또는 "반"
+  byTime?: boolean; // false면 목록 순서대로 (기본: 시간순)
 };
 
 // 표시별 색: 출석은 청, 지각은 금색, 결석은 홍
@@ -56,9 +57,10 @@ export default function Classes({
   onRecords,
   title = "수업 체크",
   unit = "수업",
+  byTime = true,
 }: Props) {
   const [panel, setPanel] = useState<"none" | "manage" | "month">("none");
-  const today = classesOn(programs, view);
+  const today = classesOn(programs, view, byTime);
   const day = WEEK[fromKey(view).getDay()];
 
   return (
@@ -450,13 +452,15 @@ export function Absentees({
   programs,
   records,
   onRecords,
+  byTime = true,
 }: {
   view: string;
   programs: ClassProgram[];
   records: ClassRecord[];
   onRecords: (next: ClassRecord[]) => void;
+  byTime?: boolean; // false면 목록 순서대로
 }) {
-  const list = issuesOn(programs, records, view);
+  const list = issuesOn(programs, records, view, byTime);
   const late = list.filter((i) => i.mark === "지각").length;
   const absent = list.length - late;
   const open = list.filter((i) => !i.followed).length;

@@ -74,3 +74,13 @@ test("지각·결석자 체크란: 이유와 확인 표시가 남고, 출석으�
   assert.equal(r[0].followed?.["예시 단원"], undefined);
   assert.deepEqual(issuesOn([skill], r, "2026-12-15").map((i) => i.student), ["예시 단원2"]);
 });
+
+test("출석부처럼 목록 순서를 고르면 시간이 일러도 목록 끝의 반이 끝에 보인다", () => {
+  const groups: ClassProgram[] = [
+    { id: "a", name: "초등부", weekdays: [2], time: "15:00", staff: "허코치", students: [] },
+    { id: "b", name: "성인부", weekdays: [2], time: "09:00", staff: "허코치", students: [] },
+  ];
+  // 2026-12-15는 화요일
+  assert.deepEqual(classesOn(groups, "2026-12-15").map((p) => p.name), ["성인부", "초등부"]);
+  assert.deepEqual(classesOn(groups, "2026-12-15", false).map((p) => p.name), ["초등부", "성인부"]);
+});

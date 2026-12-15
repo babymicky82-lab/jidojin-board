@@ -30,9 +30,11 @@ export type ClassRecord = {
 export const recordId = (date: string, classId: string) => `${date}:${classId}`;
 
 // 그날 요일에 열리는 수업만, 시간 순서로
-export function classesOn(programs: ClassProgram[], date: string): ClassProgram[] {
+// byTime이 false면 시간순이 아니라 목록에 적힌 순서대로 보여 준다 (출석부: 성인부를 맨 끝에)
+export function classesOn(programs: ClassProgram[], date: string, byTime = true): ClassProgram[] {
   const day = fromKey(date).getDay();
-  return programs.filter((p) => p.weekdays.includes(day)).sort((a, b) => a.time.localeCompare(b.time));
+  const held = programs.filter((p) => p.weekdays.includes(day));
+  return byTime ? held.sort((a, b) => a.time.localeCompare(b.time)) : held;
 }
 
 // 한 단원의 출석 표시를 바꾼다. 같은 표시를 다시 누르면 지운다(체크 전으로).
@@ -133,9 +135,9 @@ export function toggleFollowed(records: ClassRecord[], date: string, classId: st
 
 // 그날 지각·결석한 단원 목록 (지각·결석자 체크란)
 export type Issue = { program: ClassProgram; student: string; mark: "지각" | "결석"; reason: string; followed: boolean };
-export function issuesOn(programs: ClassProgram[], records: ClassRecord[], date: string): Issue[] {
+export function issuesOn(programs: ClassProgram[], records: ClassRecord[], date: string, byTime = true): Issue[] {
   const out: Issue[] = [];
-  for (const p of classesOn(programs, date)) {
+  for (const p of classesOn(programs, date, byTime)) {
     const r = records.find((x) => x.id === recordId(date, p.id));
     if (!r) continue;
     for (const s of p.students) {
