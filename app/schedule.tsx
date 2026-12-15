@@ -254,7 +254,7 @@ export default function Schedule({ onOpenDay }: { onOpenDay: (day: string) => vo
                 </div>
                 <div className="space-y-0.5">
                   {evs.slice(0, 3).map((e) => chip(e, true))}
-                  {evs.length > 3 && <p className="text-[10px] text-mute">+{evs.length - 3}</p>}
+                  {evs.length > 3 && <p className="text-xs text-mute">+{evs.length - 3}</p>}
                 </div>
               </div>
             );
@@ -320,7 +320,7 @@ export default function Schedule({ onOpenDay }: { onOpenDay: (day: string) => vo
     <main className="mx-auto max-w-5xl space-y-4 px-4 py-6">
       {/* 보기 전환 + 이동 */}
       <section className="flex flex-wrap items-center justify-between gap-3 panel px-4 py-3">
-        <div className="flex overflow-hidden rounded-[2px] border">
+        <div className="flex overflow-hidden rounded-md border">
           {MODES.map((m) => (
             <button
               key={m}
@@ -332,20 +332,20 @@ export default function Schedule({ onOpenDay }: { onOpenDay: (day: string) => vo
           ))}
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={() => setAnchor(period.move(-1))} className="h-8 w-8 rounded-[2px] hover:bg-ink hover:text-paper">
+          <button onClick={() => setAnchor(period.move(-1))} className="h-8 w-8 rounded-md hover:bg-ink hover:text-paper">
             ◀
           </button>
-          <h1 className="min-w-48 text-center font-display text-2xl tracking-tight">{period.title}</h1>
-          <button onClick={() => setAnchor(period.move(1))} className="h-8 w-8 rounded-[2px] hover:bg-ink hover:text-paper">
+          <h1 className="min-w-0 text-center font-display text-xl sm:min-w-48 sm:text-2xl tracking-tight">{period.title}</h1>
+          <button onClick={() => setAnchor(period.move(1))} className="h-8 w-8 rounded-md hover:bg-ink hover:text-paper">
             ▶
           </button>
-          <button onClick={() => setAnchor(today)} className="ml-1 text-sm text-chung hover:underline">
+          <button onClick={() => setAnchor(today)} className="ml-1 shrink-0 text-sm text-chung hover:underline">
             오늘
           </button>
         </div>
         <button
           onClick={() => setShowAdd((v) => !v)}
-          className="rounded-[2px] bg-ink px-3 py-1.5 text-sm font-semibold text-paper hover:bg-chung"
+          className="rounded-md bg-ink px-3 py-1.5 text-sm font-semibold text-paper hover:bg-chung"
         >
           + 일정 추가
         </button>
@@ -374,7 +374,7 @@ export default function Schedule({ onOpenDay }: { onOpenDay: (day: string) => vo
             <input name="end" type="date" className="field" />
           </label>
           <div className="flex items-end">
-            <button className="w-full rounded-[2px] bg-chung px-3 py-1.5 font-semibold text-paper">등록</button>
+            <button className="w-full rounded-md bg-chung px-3 py-1.5 font-semibold text-paper">등록</button>
           </div>
           <label className="flex flex-col gap-1 sm:col-span-6">
             메모 (선택)

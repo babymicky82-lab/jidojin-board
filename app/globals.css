@@ -7,26 +7,37 @@
     청: 완료·저장 같은 진행 동작 / 홍: 미완료·반복 체크·대회처럼 챙겨야 할 것
   - 로고의 평행 사선을 진행 막대(업무 한 줄 = 사선 하나)에만 쓴다.
 */
+/*
+  편안하게 보기 (PLAN 1단계)
+  - 새하얀 바탕 대신 눈부시지 않은 따뜻한 흰색, 새까만 글자 대신 부드러운 먹색
+  - 청·홍은 한 톤 낮춰 눈이 덜 피로하게. 모든 글자색은 바탕과 명암비 4.5 이상을 지킨다
+  - 글씨는 프리텐다드, 기본 크기를 조금 키우고 줄 간격을 넉넉하게
+*/
 @theme {
-  --color-ink: #000000;
-  --color-paper: #ffffff;
-  --color-mat: #f1f2f4; /* 화면 바탕 */
-  --color-line: #d5d8dd; /* 구분선 */
-  --color-mute: #5d636c; /* 보조 글자 */
+  --color-ink: #2b2925; /* 부드러운 먹색 */
+  --color-paper: #fffdf9; /* 따뜻한 흰색 (카드·표) */
+  --color-mat: #f6f3ee; /* 화면 바탕 */
+  --color-line: #e5dfd5; /* 구분선 */
+  --color-mute: #6b665e; /* 보조 글자 */
 
-  --color-chung: #1d4ed8;
-  --color-chung-deep: #173ea8;
-  --color-chung-soft: #e8eefc;
-  --color-hong: #d32630;
-  --color-hong-deep: #a81d25;
-  --color-hong-soft: #fcebec;
+  --color-chung: #3a5fa6;
+  --color-chung-deep: #2f4e8c;
+  --color-chung-soft: #ebf0f8;
+  --color-hong: #bf4a4c;
+  --color-hong-deep: #993b3d;
+  --color-hong-soft: #f9eeec;
 
-  --color-gold: #f0c43a;
-  --color-silver: #c8cdd5;
-  --color-bronze: #d9976a;
+  --color-gold: #ecd27a;
+  --color-silver: #d3d5d8;
+  --color-bronze: #ddb08f;
 
-  --font-sans: var(--font-plex-kr), "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
-  --font-display: var(--font-han-sans), var(--font-plex-kr), sans-serif;
+  --font-sans: "Pretendard Variable", Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  --font-display: "Pretendard Variable", Pretendard, "Malgun Gothic", sans-serif;
+}
+
+/* 기본 글자 크기를 16px → 17px로 키운다. 화면 전체의 글자·여백이 함께 조금 커진다 */
+html {
+  font-size: 106.25%;
 }
 
 body {
@@ -34,18 +45,29 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
   font-feature-settings: "tnum";
+  line-height: 1.65;
+  word-break: keep-all; /* 한글 단어가 줄 끝에서 중간에 끊기지 않게 */
 }
 
-/* 화면의 큰 덩어리: 위쪽 굵은 먹선이 띠처럼 구역을 나눈다 */
+/* 날짜·제목: 굵지만 각지지 않게 */
+.font-display {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* 화면의 큰 덩어리: 둥근 카드, 위쪽 먹선은 얇게 */
 @utility panel {
   background: var(--color-paper);
-  border-top: 3px solid var(--color-ink);
+  border-top: 2px solid var(--color-ink);
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgb(43 41 37 / 0.06);
+  overflow: hidden;
 }
 
 /* 입력칸 공통 */
 @utility field {
   border: 1px solid var(--color-line);
-  border-radius: 2px;
+  border-radius: 8px;
   background: var(--color-paper);
   padding: 0.3rem 0.5rem;
   &:focus {

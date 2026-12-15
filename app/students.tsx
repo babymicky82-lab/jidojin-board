@@ -62,7 +62,7 @@ export function StudentCard({ student, onEdit }: { student: Student; onEdit: () 
 
   return (
     <div className="flex gap-4 border-l-4 border-ink bg-mat p-3">
-      <div className="h-24 w-20 shrink-0 overflow-hidden rounded-[2px] bg-line">
+      <div className="h-24 w-20 shrink-0 overflow-hidden rounded-md bg-line">
         {s.photo ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={s.photo} alt={`${s.name} 사진`} className="h-full w-full object-cover" />
@@ -187,7 +187,7 @@ export function StudentForm({
     >
       <div className="flex gap-4">
         <div className="flex w-24 shrink-0 flex-col items-center gap-1">
-          <div className="h-28 w-24 overflow-hidden rounded-[2px] bg-line">
+          <div className="h-28 w-24 overflow-hidden rounded-md bg-line">
             {draft.photo ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={draft.photo} alt="단원 사진" className="h-full w-full object-cover" />
@@ -237,7 +237,7 @@ export function StudentForm({
         <button type="button" onClick={onCancel} className="rounded px-3 py-1.5 text-mute">
           취소
         </button>
-        <button className="rounded-[2px] bg-chung px-4 py-1.5 font-semibold text-paper">단원 정보 저장</button>
+        <button className="rounded-md bg-chung px-4 py-1.5 font-semibold text-paper">단원 정보 저장</button>
       </div>
     </form>
   );

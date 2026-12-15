@@ -50,7 +50,7 @@ export default function FixedTasks({ templates, assignees, onChange, onClose }: 
                     <span className="font-medium">{t.content}</span>
                     <span className="text-mute">{t.assignee}</span>
                     <span
-                      className={`rounded-[2px] border px-1.5 text-xs font-semibold ${
+                      className={`rounded-md border px-1.5 text-xs font-semibold ${
                         t.weekdays.length ? "border-ink" : "border-hong text-hong"
                       }`}
                     >
@@ -85,7 +85,7 @@ export default function FixedTasks({ templates, assignees, onChange, onClose }: 
         ) : (
           <button
             onClick={() => setEditing("new")}
-            className="rounded-[2px] bg-ink px-3 py-1.5 text-sm font-semibold text-paper hover:bg-chung"
+            className="rounded-md bg-ink px-3 py-1.5 text-sm font-semibold text-paper hover:bg-chung"
           >
             + 고정 업무 추가
           </button>
@@ -188,7 +188,7 @@ function TemplateForm({
         </button>
         <button
           disabled={!ready}
-          className="rounded-[2px] bg-chung px-4 py-1.5 font-semibold text-paper hover:bg-chung-deep disabled:bg-line disabled:text-mute"
+          className="rounded-md bg-chung px-4 py-1.5 font-semibold text-paper hover:bg-chung-deep disabled:bg-line disabled:text-mute"
         >
           고정 업무 저장
         </button>

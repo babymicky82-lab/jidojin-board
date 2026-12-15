@@ -172,11 +172,11 @@ export default function Competitions({ studentNames }: { studentNames: string[] 
     <main className="mx-auto max-w-5xl space-y-4 px-4 py-6">
       <section className="flex flex-wrap items-center justify-between gap-3 panel px-4 py-3">
         <div className="flex items-center gap-2">
-          <button onClick={() => setYear(year - 1)} className="h-8 w-8 rounded-[2px] hover:bg-ink hover:text-paper">
+          <button onClick={() => setYear(year - 1)} className="h-8 w-8 rounded-md hover:bg-ink hover:text-paper">
             ◀
           </button>
           <h1 className="min-w-36 text-center font-display text-2xl tracking-tight">{year}년 대회</h1>
-          <button onClick={() => setYear(year + 1)} className="h-8 w-8 rounded-[2px] hover:bg-ink hover:text-paper">
+          <button onClick={() => setYear(year + 1)} className="h-8 w-8 rounded-md hover:bg-ink hover:text-paper">
             ▶
           </button>
         </div>
@@ -188,7 +188,7 @@ export default function Competitions({ studentNames }: { studentNames: string[] 
             </span>
           ))}
         </div>
-        <button onClick={() => setEditing(editing === "new" ? null : "new")} className="rounded-[2px] bg-ink px-3 py-1.5 text-sm font-semibold text-paper hover:bg-hong">
+        <button onClick={() => setEditing(editing === "new" ? null : "new")} className="rounded-md bg-ink px-3 py-1.5 text-sm font-semibold text-paper hover:bg-hong">
           + 대회 등록
         </button>
       </section>
@@ -228,7 +228,7 @@ export default function Competitions({ studentNames }: { studentNames: string[] 
             <button type="button" onClick={() => setEditing(null)} className="rounded px-3 py-1.5 text-mute">
               취소
             </button>
-            <button className="flex-1 rounded-[2px] bg-chung px-3 py-1.5 font-semibold text-paper">저장</button>
+            <button className="flex-1 rounded-md bg-chung px-3 py-1.5 font-semibold text-paper">저장</button>
           </div>
         </form>
       )}
@@ -344,7 +344,7 @@ export default function Competitions({ studentNames }: { studentNames: string[] 
                       <form action={(f) => addParticipant(c.id, f)} className="flex flex-wrap items-center gap-2 text-sm">
                         <input name="name" required list="competition-students" placeholder="단원 이름" className="w-28 field" />
                         <input name="division" placeholder="종목·부문 (예: 개인 품새 중등부)" className="min-w-48 flex-1 field" />
-                        <button className="rounded-[2px] bg-ink px-3 py-1 font-semibold text-paper">참가 단원 추가</button>
+                        <button className="rounded-md bg-ink px-3 py-1 font-semibold text-paper">참가 단원 추가</button>
                       </form>
                     </div>
                   </article>

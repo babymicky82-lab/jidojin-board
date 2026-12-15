@@ -131,13 +131,13 @@ export default function Consults(p: Props) {
               지우기
             </button>
           )}
-          <button onClick={() => toggle("consult")} className="rounded-[2px] bg-ink px-3 py-1.5 text-sm font-semibold text-paper hover:bg-chung">
+          <button onClick={() => toggle("consult")} className="rounded-md bg-ink px-3 py-1.5 text-sm font-semibold text-paper hover:bg-chung">
             + 상담 기록
           </button>
-          <button onClick={() => toggle("log")} className="rounded-[2px] border-2 border-ink px-3 py-1 text-sm font-semibold hover:bg-ink hover:text-paper">
+          <button onClick={() => toggle("log")} className="rounded-md border-2 border-ink px-3 py-1 text-sm font-semibold hover:bg-ink hover:text-paper">
             + 운동일지
           </button>
-          <button onClick={() => toggle("student")} className="rounded-[2px] px-3 py-1.5 text-sm font-semibold text-chung hover:bg-chung-soft">
+          <button onClick={() => toggle("student")} className="rounded-md px-3 py-1.5 text-sm font-semibold text-chung hover:bg-chung-soft">
             + 단원 등록
           </button>
         </div>
@@ -181,7 +181,7 @@ export default function Consults(p: Props) {
             <input name="followUp" placeholder="예: 다음 주 훈련 강도 조절, 학부모에게 결과 연락" className="field" />
           </label>
           <div className="flex items-end">
-            <button className="w-full rounded-[2px] bg-chung px-4 py-1.5 font-semibold text-paper">상담 저장</button>
+            <button className="w-full rounded-md bg-chung px-4 py-1.5 font-semibold text-paper">상담 저장</button>
           </div>
         </form>
       )}
@@ -218,7 +218,7 @@ export default function Consults(p: Props) {
             <input name="memo" placeholder="예: 900도 착지 성공 3/10, 축 흔들림 개선" className="field" />
           </label>
           <div className="flex items-end">
-            <button className="w-full rounded-[2px] bg-chung px-4 py-1.5 font-semibold text-paper">일지 저장</button>
+            <button className="w-full rounded-md bg-chung px-4 py-1.5 font-semibold text-paper">일지 저장</button>
           </div>
         </form>
       )}
@@ -272,7 +272,7 @@ export default function Consults(p: Props) {
             {consults.map((c) => (
               <article key={c.id} className="px-4 py-3">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${c.target === "학부모" ? "bg-hong-soft text-hong-deep" : "bg-chung-soft text-chung-deep"}`}>
+                  <span className={`rounded px-1.5 py-0.5 text-xs font-bold ${c.target === "학부모" ? "bg-hong-soft text-hong-deep" : "bg-chung-soft text-chung-deep"}`}>
                     {c.target}
                   </span>
                   {nameButton(c.name)}
@@ -301,7 +301,7 @@ export default function Consults(p: Props) {
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   {q && <span className="text-xs font-semibold text-mute">{shortDate(l.date)}</span>}
                   {nameButton(l.name)}
-                  <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${CONDITION_STYLE[l.condition]}`}>컨디션 {l.condition}</span>
+                  <span className={`rounded px-1.5 py-0.5 text-xs font-bold ${CONDITION_STYLE[l.condition]}`}>컨디션 {l.condition}</span>
                   <span className="text-mute">· {l.writer}</span>
                   <span className="ml-auto text-xs text-mute">{stamp(l.createdAt)}</span>
                   <button onClick={() => confirm(`${l.name} 운동일지를 삭제할까요?`) && p.onDeleteLog(l.id)} className="text-xs text-mute hover:text-hong">

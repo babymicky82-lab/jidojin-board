@@ -227,8 +227,9 @@ export default function Board() {
       key={t.id}
       className={`border-b border-line last:border-b-0 ${t.doneAt ? "bg-chung-soft/60" : carried ? "bg-hong-soft/50" : ""}`}
     >
+      {/* 반·시간 칸은 넓은 화면에서만 따로 보이고, 휴대폰에서는 업무 이름 위에 작게 붙는다 */}
       <td
-        className={`border-l-4 px-3 py-2.5 align-top text-sm font-medium text-mute sm:whitespace-nowrap ${
+        className={`hidden border-l-4 px-3 py-2.5 align-top text-sm font-medium text-mute sm:table-cell sm:whitespace-nowrap ${
           t.doneAt ? "border-chung" : carried ? "border-hong" : "border-transparent"
         }`}
       >
@@ -239,10 +240,22 @@ export default function Board() {
           </div>
         )}
       </td>
-      <td className="px-3 py-2.5 align-top">
+      <td
+        className={`border-l-4 px-3 py-2.5 align-top sm:border-l-0 ${
+          t.doneAt ? "border-chung" : carried ? "border-hong" : "border-transparent"
+        }`}
+      >
+        <div className="mb-1 text-xs text-mute sm:hidden">
+          {t.slot}
+          {carried && (
+            <span className="font-semibold text-hong">
+              {" "}· {labelDate(t.date)}부터 {daysBetween(t.date, view) + 1}일째
+            </span>
+          )}
+        </div>
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <span
-            className={`rounded-[2px] px-1.5 py-px text-[11px] font-bold ${
+            className={`rounded-md px-1.5 py-px text-xs font-bold ${
               t.kind === "고정" ? "border border-line text-mute" : "bg-ink text-paper"
             }`}
           >
@@ -264,7 +277,7 @@ export default function Board() {
               placeholder="전화로 보고받은 미완료 사유"
               className="field flex-1 text-sm"
             />
-            <button onClick={() => saveReport(t.id)} className="rounded-[2px] bg-ink px-3 py-1 text-sm font-semibold text-paper">
+            <button onClick={() => saveReport(t.id)} className="rounded-md bg-ink px-3 py-1 text-sm font-semibold text-paper">
               보고 저장
             </button>
             <button onClick={() => setReportingId(null)} className="px-2 py-1 text-sm text-mute">
@@ -273,11 +286,11 @@ export default function Board() {
           </div>
         )}
       </td>
-      <td className="px-3 py-2.5 align-top text-center whitespace-nowrap">
+      <td className="px-2 py-2.5 align-top text-center whitespace-nowrap sm:px-3">
         <button
           onClick={() => toggleDone(t)}
           aria-pressed={!!t.doneAt}
-          className={`w-24 rounded-[2px] px-3 py-1.5 text-sm font-semibold ${
+          className={`w-20 sm:w-24rounded-md px-3 py-1.5 text-sm font-semibold ${
             t.doneAt
               ? "bg-chung text-paper hover:bg-chung-deep"
               : "border-2 border-ink bg-paper hover:bg-ink hover:text-paper"
@@ -335,7 +348,7 @@ export default function Board() {
             </span>
             <div className="leading-tight">
               <div className="font-display text-xl tracking-tight">지도진 업무보드</div>
-              <div className="text-[11px] text-paper/60">Air Kick 태권도</div>
+              <div className="text-xs text-paper/60">Air Kick 태권도</div>
             </div>
           </div>
           <nav className="order-last flex w-full gap-1 sm:order-none sm:w-auto" aria-label="화면 이동">
@@ -375,7 +388,7 @@ export default function Board() {
               <button
                 onClick={() => goTo(addDays(view, -1))}
                 aria-label="전날"
-                className="h-9 w-9 rounded-[2px] text-lg hover:bg-ink hover:text-paper"
+                className="h-9 w-9 rounded-md text-lg hover:bg-ink hover:text-paper"
               >
                 ◀
               </button>
@@ -383,7 +396,7 @@ export default function Board() {
               <button
                 onClick={() => goTo(addDays(view, 1))}
                 aria-label="다음 날"
-                className="h-9 w-9 rounded-[2px] text-lg hover:bg-ink hover:text-paper"
+                className="h-9 w-9 rounded-md text-lg hover:bg-ink hover:text-paper"
               >
                 ▶
               </button>
@@ -441,7 +454,7 @@ export default function Board() {
                   setShowAdd(false);
                 }}
                 aria-expanded={showFixed}
-                className="rounded-[2px] px-3 py-1.5 text-sm font-semibold text-chung hover:bg-chung-soft"
+                className="rounded-md px-3 py-1.5 text-sm font-semibold text-chung hover:bg-chung-soft"
               >
                 고정 업무 관리
               </button>
@@ -451,7 +464,7 @@ export default function Board() {
                   setShowFixed(false);
                 }}
                 aria-expanded={showAdd}
-                className="rounded-[2px] bg-ink px-3 py-1.5 text-sm font-semibold text-paper hover:bg-chung"
+                className="rounded-md bg-ink px-3 py-1.5 text-sm font-semibold text-paper hover:bg-chung"
               >
                 {showAdd ? "닫기" : "+ 추가 지시"}
               </button>
@@ -498,15 +511,15 @@ export default function Board() {
                   ))}
                 </select>
               </label>
-              <button className="rounded-[2px] bg-chung px-4 py-1.5 font-semibold text-paper hover:bg-chung-deep">지시 등록</button>
+              <button className="rounded-md bg-chung px-4 py-1.5 font-semibold text-paper hover:bg-chung-deep">지시 등록</button>
             </form>
           )}
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[36rem] border-collapse">
+            <table className="w-full border-collapse sm:min-w-[36rem]">
               <thead>
                 <tr className="border-b border-line text-xs text-mute">
-                  <th className="w-56 px-3 py-2 text-left font-semibold">반·시간</th>
+                  <th className="hidden w-56 px-3 py-2 text-left font-semibold sm:table-cell">반·시간</th>
                   <th className="px-3 py-2 text-left font-semibold">업무 내용과 담당자</th>
                   <th className="w-32 px-3 py-2 font-semibold">실장 체크</th>
                 </tr>
