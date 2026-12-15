@@ -10,6 +10,8 @@ import { saveStudent } from "./lib/students";
 import { asRecord, listOr, loadSaved, objectOr, type Loaded } from "./lib/storage";
 import StorageWarning from "./storage-warning";
 import Classes, { Absentees } from "./classes";
+import StaffAttendance from "./staff-log";
+import type { StaffLog } from "./lib/staff-log";
 import type { ClassProgram, ClassRecord } from "./lib/classes";
 import {
   DEFAULT_FIXED,
@@ -45,6 +47,7 @@ type BoardState = {
   classRecords: ClassRecord[]; // 날짜별 수업 출석·지각·결석
   rollGroups: ClassProgram[]; // 출석부 반 (초등부·주니어시범단·선수단·취미반·성인반)
   rollRecords: ClassRecord[]; // 날짜별 출석부 출석·지각·결석·이유
+  staffLogs: StaffLog[]; // 위버지니어스 지도진 출근 날짜·시각·수업 내용
 };
 
 const STORAGE_KEY = "jidojin-board-v1";
@@ -140,6 +143,7 @@ function seed(today: string): BoardState {
     classRecords: [],
     rollGroups: DEFAULT_ROLL,
     rollRecords: [],
+    staffLogs: [],
   };
 }
 
@@ -166,6 +170,7 @@ function load(today: string): Loaded<BoardState> {
           classRecords: listOr<ClassRecord>(saved.classRecords),
           rollGroups: listOr<ClassProgram>(saved.rollGroups, DEFAULT_ROLL), // 출석부가 생기기 전에 저장된 데이터
           rollRecords: listOr<ClassRecord>(saved.rollRecords),
+          staffLogs: listOr<StaffLog>(saved.staffLogs),
         },
         today,
       );
@@ -260,7 +265,7 @@ export default function Board() {
     // 되돌릴 수 없으므로 지워지는 것을 모두 알리고, 직접 "지우기"를 입력해야 진행한다
     const typed = prompt(
       "이 브라우저에 저장된 모든 기록이 지워지고 예시 데이터로 바뀝니다. 되돌릴 수 없습니다.\n\n" +
-        "지워지는 것: 업무 체크·미완료 보고·특이사항, 고정 업무, 단원 정보(사진·연락처 포함), 수업 출석·출석부, 상담 기록, 운동일지, 일정·계획, 대회 기록\n\n" +
+        "지워지는 것: 업무 체크·미완료 보고·특이사항, 고정 업무, 단원 정보(사진·연락처 포함), 수업 출석·출석부·지도진 출근, 상담 기록, 운동일지, 일정·계획, 대회 기록\n\n" +
         "계속하려면 아래에 지우기 라고 입력하세요.",
     );
     if (typed?.trim() !== "지우기") return;
@@ -495,7 +500,20 @@ export default function Board() {
             <Classes {...specialProps} title="위버지니어스·스킬업" programs={[]} onPrograms={(programs) => setState((s) => ({ ...s, programs }))} />
           ) : (
             board.programs.map((p) => (
-              <Classes key={p.id} {...specialProps} title={p.name} programs={[p]} onPrograms={(next) => replaceProgram(p.id, next)} />
+              <div key={p.id} className="space-y-3">
+                <Classes {...specialProps} title={p.name} programs={[p]} onPrograms={(next) => replaceProgram(p.id, next)} />
+                {/* 위버지니어스는 지도진 출근(날짜·시각·횟수·수업 내용)도 따로 체크한다 */}
+                {p.name.includes("위버지니어스") && (
+                  <StaffAttendance
+                    view={view}
+                    classId={p.id}
+                    className={p.name}
+                    staffList={STAFF}
+                    logs={board.staffLogs}
+                    onLogs={(staffLogs) => setState((s) => ({ ...s, staffLogs }))}
+                  />
+                )}
+              </div>
             ))
           )}
         </main>
