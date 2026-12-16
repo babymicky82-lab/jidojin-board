@@ -17,11 +17,11 @@ export type Student = {
   note?: string; // 특이사항
   medical?: string; // 병원 진료 내용
   graduated?: string; // 졸업한 날 (YYYY-MM-DD). 있으면 졸업생
-  group?: string; // 반 (초등부·주니어시범단·선수단·취미반·성인부·품단증반·기타)
+  group?: string; // 반 (초등부·주니어시범단·선수단·취미반·성인부·품단증반·입시반·기타)
 };
 
 // 단원이 다니는 반 고르기
-export const STUDENT_GROUPS = ["초등부", "주니어시범단", "선수단", "취미반", "성인부", "품단증반", "기타"];
+export const STUDENT_GROUPS = ["초등부", "주니어시범단", "선수단", "취미반", "성인부", "품단증반", "입시반", "기타"];
 
 type Field = { key: Exclude<keyof Student, "name" | "photo" | "graduated" | "group">; label: string; placeholder: string; long?: boolean };
 
