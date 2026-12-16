@@ -6,6 +6,8 @@ import type { Student } from "./students";
 import Schedule from "./schedule";
 import Competitions, { COMPETITION_KEY } from "./competitions";
 import FixedTasks from "./fixed-tasks";
+import TaskViews, { type ViewMode } from "./task-views";
+import { addMonths, weekOf } from "./lib/task-views";
 import { OwnerGate, StaffSettings } from "./owner";
 import { DEFAULT_STAFF, OWNER, assigneeOptions, ownerName } from "./lib/staff";
 import { activeNames, saveStudent } from "./lib/students";
@@ -217,6 +219,7 @@ export default function Board() {
   const [showAdd, setShowAdd] = useState(false);
   const [showFixed, setShowFixed] = useState(false);
   const [showStaff, setShowStaff] = useState(false);
+  const [mode, setMode] = useState<ViewMode>("day"); // 하루 업무 보기: 일간·주간·월간
   // 실장님 확인: 새로고침하면 다시 잠긴다. gate는 비밀번호를 묻는 중인 일
   const [ownerOk, setOwnerOk] = useState(false);
   const [gate, setGate] = useState<"add" | "staff" | null>(null);
@@ -239,6 +242,17 @@ export default function Board() {
     setState((s) => openDay(s, k, today));
   };
   const beforeStart = view < board.startDate;
+  // 화살표: 일간은 하루, 주간은 한 주, 월간은 한 달씩 옮긴다 (주간·월간은 앞날을 미리 만들지 않는다)
+  const step = (n: number) => {
+    if (mode === "day") goTo(addDays(view, n));
+    else setView(mode === "week" ? addDays(view, 7 * n) : addMonths(view, n));
+  };
+  const week = weekOf(view);
+  const rangeLabel =
+    mode === "week"
+      ? `${fromKey(week[0]).getMonth() + 1}월 ${fromKey(week[0]).getDate()}일 ~ ${fromKey(week[6]).getMonth() + 1}월 ${fromKey(week[6]).getDate()}일`
+      : `${fromKey(view).getFullYear()}년 ${fromKey(view).getMonth() + 1}월`;
+  const inRange = mode === "week" ? week.includes(today) : view.slice(0, 7) === today.slice(0, 7);
 
   const dayTasks = board.tasks.filter((t) => t.date === view);
   const carry = carryOver(board.tasks, view);
@@ -627,32 +641,56 @@ export default function Board() {
           <div>
             <div className="flex items-center gap-1">
               <button
-                onClick={() => goTo(addDays(view, -1))}
-                aria-label="전날"
+                onClick={() => step(-1)}
+                aria-label={mode === "day" ? "전날" : mode === "week" ? "지난주" : "지난달"}
                 className="h-9 w-9 rounded-md text-lg hover:bg-chung-soft hover:text-chung-deep"
               >
                 ◀
               </button>
-              <h1 className="font-display text-3xl tracking-tight whitespace-nowrap sm:text-5xl">{labelDate(view)}</h1>
+              <h1 className="font-display text-3xl tracking-tight whitespace-nowrap sm:text-5xl">{mode === "day" ? labelDate(view) : rangeLabel}</h1>
               <button
-                onClick={() => goTo(addDays(view, 1))}
-                aria-label="다음 날"
+                onClick={() => step(1)}
+                aria-label={mode === "day" ? "다음 날" : mode === "week" ? "다음 주" : "다음 달"}
                 className="h-9 w-9 rounded-md text-lg hover:bg-chung-soft hover:text-chung-deep"
               >
                 ▶
               </button>
             </div>
             <div className="mt-1 h-5 pl-10 text-sm">
-              {view === today ? (
-                <span className="text-mute">오늘</span>
+              {(mode === "day" ? view === today : inRange) ? (
+                <span className="text-mute">{mode === "day" ? "오늘" : mode === "week" ? "이번 주" : "이번 달"}</span>
               ) : (
-                <button onClick={() => goTo(today)} className="font-semibold text-chung hover:underline">
-                  오늘로 돌아가기
+                <button onClick={() => (mode === "day" ? goTo(today) : setView(today))} className="font-semibold text-chung hover:underline">
+                  {mode === "day" ? "오늘로" : mode === "week" ? "이번 주로" : "이번 달로"} 돌아가기
                 </button>
               )}
             </div>
           </div>
 
+          {/* 보기 바꾸기 */}
+          <div role="group" aria-label="업무 보기" className="flex overflow-hidden rounded-md border border-chung text-sm font-semibold">
+            {(
+              [
+                ["day", "일간"],
+                ["week", "주간"],
+                ["month", "월간"],
+              ] as const
+            ).map(([m, label]) => (
+              <button
+                key={m}
+                aria-pressed={mode === m}
+                onClick={() => {
+                  setMode(m);
+                  if (m === "day") goTo(view);
+                }}
+                className={`px-4 py-1.5 ${mode === m ? "bg-chung text-paper" : "bg-paper text-chung-deep hover:bg-chung-soft"}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {mode === "day" && (
           <div className="min-w-64 flex-1 sm:max-w-sm">
             <div className="flex h-7 gap-1.5 px-3" role="img" aria-label={`업무 ${dayTasks.length}건 중 ${doneCount}건 완료`}>
               {dayTasks.map((t) => (
@@ -667,7 +705,24 @@ export default function Board() {
               <span className={carryLeft ? "font-semibold text-hong" : "text-mute"}>반복 체크 {carryLeft}건 남음</span>
             </div>
           </div>
+          )}
         </section>
+
+        {mode !== "day" && (
+          <TaskViews
+            mode={mode}
+            view={view}
+            today={today}
+            board={board}
+            onPickDay={(d) => {
+              setMode("day");
+              goTo(d);
+            }}
+          />
+        )}
+
+        {mode === "day" && (
+          <>
 
         {/* 미완료 반복 체크 */}
         {carry.length > 0 && (
@@ -846,6 +901,8 @@ export default function Board() {
             </table>
           </div>
         </section>
+          </>
+        )}
 
         <div className="space-y-1 text-center text-xs text-mute">
           <p>화면 시안입니다. 데이터는 이 브라우저에만 저장되며, 다른 기기와 공유되지 않습니다.</p>
