@@ -978,7 +978,7 @@ export default function Board() {
                       onChange={(e) =>
                         setState((s) => ({ ...s, notes: { ...s.notes, [view]: e.target.value } }))
                       }
-                      placeholder="이날 특이사항과 전달사항"
+                      placeholder="특이사항과 전달사항"
                       aria-label="특이사항"
                       rows={3}
                       className="w-full resize-y px-3 py-2.5 text-sm outline-none focus:bg-chung-soft/40"
