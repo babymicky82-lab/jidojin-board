@@ -551,6 +551,15 @@ export default function Board() {
     ["schedule", "일정·계획"],
     ["competitions", "대회"],
   ] as const;
+  // 탭마다 글자색을 다르게 해서 한눈에 구분한다 (흰 바탕에서 읽기 쉬운 진한 색)
+  const TAB_COLORS: Record<(typeof tabs)[number][0], string> = {
+    board: "#2563eb", // 파랑
+    attendance: "#dc2626", // 빨강
+    special: "#7c3aed", // 보라
+    students: "#15803d", // 초록
+    schedule: "#c2410c", // 주황
+    competitions: "#be185d", // 분홍
+  };
 
   // 출석부·위버·스킬업 화면 위쪽의 날짜 이동 줄
   const dateHeader = (label: string) => (
@@ -614,8 +623,9 @@ export default function Board() {
                 key={k}
                 onClick={() => setTab(k)}
                 aria-current={tab === k ? "page" : undefined}
-                className={`border-b-4 px-1 pt-1 pb-2 text-sm font-semibold whitespace-nowrap sm:px-3 sm:pb-2.5 ${
-                  tab === k ? "border-chung text-chung" : "border-transparent text-mute hover:text-ink"
+                style={{ color: TAB_COLORS[k], borderColor: tab === k ? TAB_COLORS[k] : "transparent" }}
+                className={`border-b-4 px-1 pt-1 pb-2 text-sm whitespace-nowrap sm:px-3 sm:pb-2.5 ${
+                  tab === k ? "font-bold" : "font-semibold hover:underline"
                 }`}
               >
                 {label}
