@@ -39,9 +39,19 @@ import {
 } from "./lib/tasks";
 
 // ── 데이터 모양 ────────────────────────────────────────────
+// 특이사항 한 줄: 그날 적은 내용과 담당자 (담당자가 없으면 빈 값)
+type Remark = { id: string; date: string; text: string; assignee: string };
+
+// 예전에 한 칸 글로 적은 특이사항을 날짜마다 한 줄로 옮긴다
+const notesToRemarks = (notes: Record<string, string>): Remark[] =>
+  Object.entries(notes)
+    .filter(([, text]) => typeof text === "string" && text.trim())
+    .map(([date, text]) => ({ id: `note-${date}`, date, text: text.trim(), assignee: "" }));
+
 type BoardState = {
   tasks: Task[];
-  notes: Record<string, string>; // 날짜별 특이사항
+  notes: Record<string, string>; // 예전 특이사항 (한 칸 글). 지금은 remarks로 옮겨 보여 준다
+  remarks: Remark[]; // 날짜별 특이사항 한 줄씩 (내용과 담당자)
   generated: string[]; // 고정 업무를 이미 만든 날짜
   startDate: string; // 업무보드를 쓰기 시작한 날
   fixed: FixedTemplate[]; // 실장님이 관리하는 고정 업무
@@ -123,7 +133,8 @@ function seed(today: string): BoardState {
   });
   return {
     tasks: [...yTasks, ...fixedTasksFor(everyDay, today)],
-    notes: { [y]: "선발전 대비 연습 일정 학부모 공지 필요" },
+    notes: {},
+    remarks: [{ id: "note-seed", date: y, text: "선발전 대비 연습 일정 학부모 공지 필요", assignee: "이감독" }],
     generated: [y, today],
     startDate: y,
     fixed: DEFAULT_FIXED,
@@ -183,6 +194,10 @@ function load(today: string): Loaded<BoardState> {
           // 일부 칸이 빠진 기록(예전 버전 등)도 화면이 열리도록 빈 값으로 채운다
           tasks: listOr<Task>(saved.tasks),
           notes: objectOr<Record<string, string>>(saved.notes, {}),
+          // 특이사항 줄이 생기기 전에 저장된 기록은 예전 특이사항 글을 한 줄씩 옮겨 준다 (예전 글도 그대로 보관)
+          remarks: Array.isArray(saved.remarks)
+            ? listOr<Remark>(saved.remarks)
+            : notesToRemarks(objectOr<Record<string, string>>(saved.notes, {})),
           generated,
           // 시작한 날이 없던 예전 데이터는 처음 업무를 만든 날을 시작한 날로 본다
           startDate: typeof saved.startDate === "string" ? saved.startDate : ([...generated].sort()[0] ?? today),
@@ -326,6 +341,20 @@ export default function Board() {
       kind: "추가",
     };
     setState((s) => ({ ...s, tasks: [...s.tasks, task] }));
+  };
+
+  // 특이사항: 그날 한 줄씩 적고, 담당자를 고르거나 바꾸고, 지운다
+  const dayRemarks = board.remarks.filter((r) => r.date === view);
+  const addRemark = (form: FormData) => {
+    const text = String(form.get("text") || "").trim();
+    if (!text) return;
+    const remark: Remark = { id: newId(), date: view, text, assignee: String(form.get("assignee") || "") };
+    setState((s) => ({ ...s, remarks: [...s.remarks, remark] }));
+  };
+  const updateRemark = (id: string, assignee: string) =>
+    setState((s) => ({ ...s, remarks: s.remarks.map((r) => (r.id === id ? { ...r, assignee } : r)) }));
+  const removeRemark = (r: Remark) => {
+    if (confirm(`특이사항 "${r.text}"을(를) 지울까요?`)) setState((s) => ({ ...s, remarks: s.remarks.filter((x) => x.id !== r.id) }));
   };
 
   const addTask = (form: FormData) => {
@@ -971,20 +1000,50 @@ export default function Board() {
               })}
               <tbody>
                 {bandRow("특이사항")}
-                <tr>
-                  <td colSpan={3} className="p-0">
-                    <textarea
-                      value={board.notes[view] ?? ""}
-                      onChange={(e) =>
-                        setState((s) => ({ ...s, notes: { ...s.notes, [view]: e.target.value } }))
-                      }
-                      placeholder="특이사항과 전달사항"
-                      aria-label="특이사항"
-                      rows={3}
-                      className="w-full resize-y px-3 py-2.5 text-sm outline-none focus:bg-chung-soft/40"
-                    />
-                  </td>
-                </tr>
+                {dayRemarks.map((r) => (
+                  <tr key={r.id} className="border-b border-line">
+                    <td colSpan={2} className="px-3 py-2.5 text-sm whitespace-pre-wrap">
+                      {r.text}
+                    </td>
+                    <td className="px-2 py-2 text-center whitespace-nowrap sm:px-3">
+                      <select
+                        value={r.assignee}
+                        onChange={(e) => updateRemark(r.id, e.target.value)}
+                        aria-label="특이사항 담당자"
+                        className="rounded-md border border-line bg-paper px-1.5 py-0.5 text-sm"
+                      >
+                        <option value="">담당 없음</option>
+                        {[...new Set([...ASSIGNEES, ...(r.assignee ? [r.assignee] : [])])].map((a) => (
+                          <option key={a}>{a}</option>
+                        ))}
+                      </select>
+                      <button
+                        onClick={() => removeRemark(r)}
+                        className="ml-2 text-xs text-mute hover:text-hong"
+                        aria-label={`특이사항 "${r.text.slice(0, 10)}" 지우기`}
+                      >
+                        지우기
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                {!beforeStart && (
+                  <tr className="bg-mat/60">
+                    <td colSpan={3} className="px-3 py-2">
+                      <form action={addRemark} className="flex flex-wrap items-center gap-2 text-sm">
+                        <span className="font-semibold text-chung-deep">+ 바로 적기</span>
+                        <input name="text" required placeholder="특이사항과 전달사항" aria-label="특이사항" className="field min-w-48 flex-1" />
+                        <select name="assignee" aria-label="담당자" className="field">
+                          <option value="">담당 없음</option>
+                          {ASSIGNEES.map((a) => (
+                            <option key={a}>{a}</option>
+                          ))}
+                        </select>
+                        <button className="rounded-md bg-chung px-3 py-1.5 font-semibold text-paper hover:bg-chung-deep">넣기</button>
+                      </form>
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
