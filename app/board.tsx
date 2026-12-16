@@ -340,7 +340,25 @@ export default function Board() {
             {t.kind}
           </span>
           <span className={t.doneAt ? "text-mute line-through decoration-mute/60" : "font-medium"}>{t.content}</span>
-          <span className="text-sm text-mute">{t.assignee}</span>
+          {t.doneAt ? (
+            <span className="text-sm text-mute">{t.assignee}</span>
+          ) : (
+            // 그날만 담당자를 바꾼다. 고정 업무에 정해 둔 담당자는 그대로라 다음 날은 원래대로 나온다
+            <label className="flex items-center gap-1 text-sm text-mute">
+              <span className="sr-only">담당자</span>
+              <select
+                value={t.assignee}
+                onChange={(e) => update(t.id, { assignee: e.target.value, assigneeChanged: true })}
+                className={`rounded-md border px-1.5 py-0.5 text-sm ${t.assigneeChanged ? "border-chung bg-chung-soft text-chung-deep" : "border-line bg-paper text-ink"}`}
+                title="이날만 담당자 바꾸기"
+              >
+                {[...new Set([...ASSIGNEES, t.assignee])].map((a) => (
+                  <option key={a}>{a}</option>
+                ))}
+              </select>
+              {t.assigneeChanged && <span className="text-xs font-semibold text-chung-deep">이날만 변경</span>}
+            </label>
+          )}
         </div>
         {t.report && !t.doneAt && (
           <div className="mt-1.5 text-sm text-hong-deep">전화 보고: {t.report}</div>
@@ -368,7 +386,7 @@ export default function Board() {
         <button
           onClick={() => toggleDone(t)}
           aria-pressed={!!t.doneAt}
-          className={`w-20 sm:w-24rounded-md px-3 py-1.5 text-sm font-semibold ${
+          className={`w-20 rounded-md px-3 sm:w-24 py-1.5 text-sm font-semibold ${
             t.doneAt
               ? "bg-chung text-paper hover:bg-chung-deep"
               : "border-2 border-chung bg-paper text-chung-deep hover:bg-chung-soft"

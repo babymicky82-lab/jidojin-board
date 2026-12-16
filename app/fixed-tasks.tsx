@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { SECTIONS, WEEK, WEEK_ORDER, newId, weekdayLabel, type FixedTemplate, type Section } from "./lib/tasks";
+import { SECTIONS, WEEK, WEEK_ORDER, assigneeLabel, assigneeOn, newId, weekdayLabel, type FixedTemplate, type Section } from "./lib/tasks";
 
 type Props = {
   templates: FixedTemplate[];
@@ -48,7 +48,7 @@ export default function FixedTasks({ templates, assignees, onChange, onClose }: 
                   <li key={t.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-3 py-2 text-sm">
                     <span className="w-52 shrink-0 text-mute">{t.slot}</span>
                     <span className="font-medium">{t.content}</span>
-                    <span className="text-mute">{t.assignee}</span>
+                    <span className="text-mute">{assigneeLabel(t)}</span>
                     <span
                       className={`rounded-md border px-1.5 text-xs font-semibold ${
                         t.weekdays.length ? "border-ink" : "border-hong text-hong"
@@ -116,12 +116,24 @@ function TemplateForm({
   const toggleDay = (day: number) =>
     setD((x) => ({ ...x, weekdays: x.weekdays.includes(day) ? x.weekdays.filter((w) => w !== day) : [...x.weekdays, day] }));
   const ready = d.content.trim() && d.slot.trim() && d.weekdays.length > 0;
+  // 요일마다 다른 담당자를 정하는지 (요일별 담당자가 하나라도 있으면 켜진 채로 연다)
+  const [perDay, setPerDay] = useState(!!d.byDay && Object.keys(d.byDay).length > 0);
+  const setDay = (day: number, who: string) =>
+    setD((x) => ({ ...x, byDay: { ...x.byDay, [String(day)]: who } }));
+  // 저장할 때: 고른 요일 중 기본 담당자와 다른 요일만 남긴다
+  const cleanByDay = (x: FixedTemplate) => {
+    if (!perDay || !x.byDay) return undefined;
+    const kept = Object.fromEntries(
+      Object.entries(x.byDay).filter(([day, who]) => x.weekdays.includes(Number(day)) && who && who !== x.assignee),
+    );
+    return Object.keys(kept).length ? kept : undefined;
+  };
 
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (ready) onSave({ ...d, slot: d.slot.trim(), content: d.content.trim() });
+        if (ready) onSave({ ...d, slot: d.slot.trim(), content: d.content.trim(), byDay: cleanByDay(d) });
       }}
       className="flex flex-wrap items-end gap-2 text-sm"
     >
@@ -154,7 +166,7 @@ function TemplateForm({
         />
       </label>
       <label className="flex flex-col gap-1">
-        담당자
+        {perDay ? "기본 담당자" : "담당자"}
         <select value={d.assignee} onChange={(e) => setD({ ...d, assignee: e.target.value })} className="field">
           {[...new Set([...assignees, d.assignee])].map((a) => (
             <option key={a}>{a}</option>
@@ -182,6 +194,26 @@ function TemplateForm({
           })}
         </div>
       </fieldset>
+      <div className="w-full">
+        <label className="flex items-center gap-1.5 font-semibold">
+          <input type="checkbox" checked={perDay} onChange={(e) => setPerDay(e.target.checked)} className="h-4 w-4 accent-chung" />
+          요일마다 담당자 다르게
+        </label>
+        {perDay && (
+          <div className="mt-1.5 flex flex-wrap gap-2">
+            {WEEK_ORDER.filter((day) => d.weekdays.includes(day)).map((day) => (
+              <label key={day} className="flex items-center gap-1 rounded-md border border-line bg-paper px-2 py-1">
+                <b>{WEEK[day]}</b>
+                <select value={assigneeOn(d, day)} onChange={(e) => setDay(day, e.target.value)} className="field py-0.5">
+                  {[...new Set([...assignees, assigneeOn(d, day)])].map((a) => (
+                    <option key={a}>{a}</option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </div>
+        )}
+      </div>
       <div className="flex gap-2">
         <button type="button" onClick={onCancel} className="px-2 py-1.5 text-mute hover:text-ink">
           취소

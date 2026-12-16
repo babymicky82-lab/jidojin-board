@@ -1,7 +1,7 @@
 // 핵심 규칙 테스트: npm test (node 내장 테스트 실행기)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyTemplates, carryOver, catchUp, ensureDay, fixedTasksFor, openDay, type FixedTemplate, type Task } from "./tasks.ts";
+import { applyTemplates, assigneeLabel, carryOver, catchUp, ensureDay, fixedTasksFor, openDay, type FixedTemplate, type Task } from "./tasks.ts";
 
 let n = 0;
 const id = () => `t${n++}`;
@@ -77,4 +77,25 @@ test("완료되지 않은 지난 업무는 반복 체크 목록에 남는다", (
   const lateDone = { ...b, doneAt: new Date(2026, 11, 15, 10).toISOString() };
   assert.equal(carryOver([lateDone], TUE).length, 1);
   assert.equal(carryOver([lateDone], WED).length, 0);
+});
+
+test("요일마다 담당자를 다르게 정하면 그 요일 업무에 그 담당자가 들어간다", () => {
+  const f: FixedTemplate = {
+    id: "s7", section: "수업", slot: "선수단 7:00 - 8:00", content: "지정음원 반복 연습",
+    assignee: "이감독", byDay: { "2": "허코치", "4": "허코치" }, weekdays: [1, 2, 3, 4, 5],
+  };
+  // 2026-12-14 월, 2026-12-15 화
+  assert.equal(fixedTasksFor([f], "2026-12-14", id)[0].assignee, "이감독");
+  assert.equal(fixedTasksFor([f], "2026-12-15", id)[0].assignee, "허코치");
+  assert.equal(assigneeLabel(f), "월·수·금 이감독 / 화·목 허코치");
+  assert.equal(assigneeLabel({ ...f, byDay: undefined }), "이감독");
+});
+
+test("그날만 담당자를 바꾼 내일 업무는 고정 업무를 고쳐도 그대로 남는다", () => {
+  const TUE = "2026-12-15", WED = "2026-12-16";
+  const f: FixedTemplate = { id: "s1", section: "수업", slot: "선수단", content: "연습", assignee: "이감독", weekdays: [3] };
+  const wed = { ...fixedTasksFor([f], WED, id)[0], assignee: "허코치", assigneeChanged: true };
+  const out = applyTemplates([wed], [TUE, WED], [{ ...f, content: "바뀐 연습" }], TUE, id);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].assignee, "허코치");
 });

@@ -15,6 +15,7 @@ export type Task = {
   templateId?: string; // 고정 업무라면 어느 고정 업무에서 만들어졌는지
   doneAt?: string; // 실장이 완료 체크한 시각 (ISO)
   report?: string; // 미완료 시 전화 보고 내용
+  assigneeChanged?: boolean; // 실장이 그날만 담당자를 바꿨으면 true (고정 업무를 고쳐도 그대로 둔다)
 };
 
 // 실장이 관리하는 고정 업무 한 줄. 고른 요일마다 그날의 업무로 만들어진다.
@@ -23,7 +24,8 @@ export type FixedTemplate = {
   section: Section;
   slot: string;
   content: string;
-  assignee: string;
+  assignee: string; // 기본 담당자
+  byDay?: Record<string, string>; // 요일마다 다른 담당자 (키: 요일 번호 0=일 … 6=토). 없는 요일은 기본 담당자
   weekdays: number[]; // 0=일 … 6=토
 };
 
@@ -64,6 +66,22 @@ export const newId = () => `${Date.now().toString(36)}-${(seq++).toString(36)}`;
 
 // ── 규칙 ─────────────────────────────────────────────────
 
+// 그 요일의 담당자: 요일별로 정해 둔 사람이 있으면 그 사람, 없으면 기본 담당자
+export function assigneeOn(f: FixedTemplate, day: number): string {
+  return f.byDay?.[String(day)] || f.assignee;
+}
+
+// 담당자를 사람이 읽는 말로: "이감독" 또는 "월·수·금 이감독 / 화·목 허코치"
+export function assigneeLabel(f: FixedTemplate): string {
+  const groups = new Map<string, number[]>();
+  for (const d of WEEK_ORDER.filter((x) => f.weekdays.includes(x))) {
+    const who = assigneeOn(f, d);
+    groups.set(who, [...(groups.get(who) ?? []), d]);
+  }
+  if (groups.size <= 1) return [...groups.keys()][0] ?? f.assignee;
+  return [...groups].map(([who, days]) => `${weekdayLabel(days)} ${who}`).join(" / ");
+}
+
 // 그날 요일에 해당하는 고정 업무를 그날의 업무로 만든다
 export function fixedTasksFor(templates: FixedTemplate[], date: string, makeId = newId): Task[] {
   const day = fromKey(date).getDay();
@@ -75,7 +93,7 @@ export function fixedTasksFor(templates: FixedTemplate[], date: string, makeId =
       section: f.section,
       slot: f.slot,
       content: f.content,
-      assignee: f.assignee,
+      assignee: assigneeOn(f, day),
       kind: "고정",
       templateId: f.id,
     }));
@@ -126,7 +144,7 @@ export function applyTemplates(
 ): Task[] {
   const future = generated.filter((d) => d > today);
   if (!future.length) return tasks;
-  const untouched = (t: Task) => t.kind === "고정" && !t.doneAt && !t.report;
+  const untouched = (t: Task) => t.kind === "고정" && !t.doneAt && !t.report && !t.assigneeChanged;
   const kept = tasks.filter((t) => !(t.date > today && untouched(t)));
   const added = future.flatMap((d) =>
     fixedTasksFor(templates, d, makeId).filter(
