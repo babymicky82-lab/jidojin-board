@@ -391,6 +391,12 @@ export default function Board() {
   const slots = Array.from(new Set(board.tasks.map((t) => t.slot)));
 
   // 업무 한 줄. 완료는 청, 미완료로 넘어온 줄은 홍으로 왼쪽 띠를 칠한다
+  // 반복 체크에서 더 챙길 필요 없는 업무를 지운다 (그 업무가 생긴 날의 목록에서도 함께 빠진다)
+  const removeTask = (t: Task) => {
+    if (!confirm(`"${t.content}" 업무를 반복 체크에서 지울까요?\n${labelDate(t.date)} 업무 목록에서도 함께 빠지고, 되돌릴 수 없어요.`)) return;
+    setState((s) => ({ ...s, tasks: s.tasks.filter((x) => x.id !== t.id) }));
+  };
+
   const renderRow = (t: Task, carried: boolean) => (
     <tr
       key={t.id}
@@ -528,6 +534,15 @@ export default function Board() {
             className="mt-1 block w-full text-xs font-medium text-hong hover:underline"
           >
             미완료 보고
+          </button>
+        )}
+        {carried && !t.doneAt && (
+          <button
+            onClick={() => removeTask(t)}
+            className="mt-1 block w-full text-xs text-mute hover:text-hong hover:underline"
+            aria-label={`"${t.content}" 반복 체크에서 지우기`}
+          >
+            지우기
           </button>
         )}
       </td>
