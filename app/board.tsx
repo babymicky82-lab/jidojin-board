@@ -8,7 +8,7 @@ import Competitions, { COMPETITION_KEY } from "./competitions";
 import FixedTasks from "./fixed-tasks";
 import TaskViews, { type ViewMode } from "./task-views";
 import { addMonths, weekOf } from "./lib/task-views";
-import { OwnerGate, StaffSettings } from "./owner";
+import { StaffSettings } from "./owner";
 import { DEFAULT_STAFF, OWNER, assigneeOptions, ownerName } from "./lib/staff";
 import { activeNames, saveStudent } from "./lib/students";
 import { asRecord, listOr, loadSaved, objectOr, type Loaded } from "./lib/storage";
@@ -65,7 +65,6 @@ type BoardState = {
   rollRecords: ClassRecord[]; // 날짜별 출석부 출석·지각·결석·이유
   staffLogs: StaffLog[]; // 위버지니어스 지도진 출근 날짜·시각·수업 내용
   staff: string[]; // 담당자 명단 (실장님이 담당자 설정에서 고친다)
-  ownerPin?: string; // 실장님 비밀번호를 알아볼 수 없게 바꾼 값 (추가 지시·담당자 설정 잠금)
 };
 
 const STORAGE_KEY = "jidojin-board-v1";
@@ -215,7 +214,6 @@ function load(today: string): Loaded<BoardState> {
           rollRecords: listOr<ClassRecord>(saved.rollRecords),
           staffLogs: listOr<StaffLog>(saved.staffLogs),
           staff: listOr<string>(saved.staff, DEFAULT_STAFF).filter((n) => typeof n === "string" && n.trim()),
-          ownerPin: typeof saved.ownerPin === "string" ? saved.ownerPin : undefined,
         },
         today,
       );
@@ -238,9 +236,6 @@ export default function Board() {
   const [showFixed, setShowFixed] = useState(false);
   const [showStaff, setShowStaff] = useState(false);
   const [mode, setMode] = useState<ViewMode>("day"); // 하루 업무 보기: 일간·주간·월간
-  // 실장님 확인: 새로고침하면 다시 잠긴다. gate는 비밀번호를 묻는 중인 일
-  const [ownerOk, setOwnerOk] = useState(false);
-  const [gate, setGate] = useState<"add" | "staff" | null>(null);
   const [tab, setTab] = useState<"board" | "attendance" | "special" | "students" | "schedule" | "competitions">("board");
   const [scheduleKey, setScheduleKey] = useState(0);
 
@@ -313,18 +308,11 @@ export default function Board() {
     setReportText("");
   };
 
-  // 추가 지시는 바로 연다. 담당자 설정만 실장님 확인 뒤에 연다
-  const openOwner = (what: "add" | "staff") => {
+  // 추가 지시·담당자 설정 칸 열고 닫기 (한 번에 하나만 열린다)
+  const openPanel = (what: "add" | "staff") => {
     setShowFixed(false);
-    if (what === "add") {
-      setShowAdd((v) => !v);
-      setShowStaff(false);
-      setGate(null);
-      return;
-    }
-    setShowAdd(false);
-    setShowStaff(!showStaff && ownerOk);
-    setGate(ownerOk || showStaff ? null : "staff");
+    setShowAdd((v) => (what === "add" ? !v : false));
+    setShowStaff((v) => (what === "staff" ? !v : false));
   };
 
   // 표 안에서 바로 적기 (홍보·마케팅): 채널은 비워도 되고, 업무 내용이 있어야 넣는다
@@ -840,7 +828,6 @@ export default function Board() {
                   setShowFixed((v) => !v);
                   setShowAdd(false);
                   setShowStaff(false);
-                  setGate(null);
                 }}
                 aria-expanded={showFixed}
                 className="rounded-md px-3 py-1.5 text-sm font-semibold text-chung hover:bg-chung-soft"
@@ -848,31 +835,19 @@ export default function Board() {
                 고정 업무 관리
               </button>
               <button
-                onClick={() => openOwner("staff")}
+                onClick={() => openPanel("staff")}
                 aria-expanded={showStaff}
                 className="rounded-md px-3 py-1.5 text-sm font-semibold text-chung hover:bg-chung-soft"
               >
-                {ownerOk ? "" : "🔒 "}담당자 설정
+                담당자 설정
               </button>
               <button
-                onClick={() => openOwner("add")}
+                onClick={() => openPanel("add")}
                 aria-expanded={showAdd}
                 className="rounded-md bg-chung px-3 py-1.5 text-sm font-semibold text-paper hover:bg-chung-deep"
               >
                 {showAdd ? "닫기" : "+ 추가 지시"}
               </button>
-              {ownerOk && (
-                <button
-                  onClick={() => {
-                    setOwnerOk(false);
-                    setShowStaff(false);
-                  }}
-                  className="px-1 text-xs text-mute hover:text-ink"
-                  title="실장님 확인을 풀고 다시 잠급니다"
-                >
-                  잠그기
-                </button>
-              )}
             </div>
           </div>
 
@@ -885,22 +860,7 @@ export default function Board() {
             />
           )}
 
-          {gate && (
-            <OwnerGate
-              pinHash={board.ownerPin}
-              purpose={gate === "add" ? "추가 지시" : "담당자 설정"}
-              onSetPin={(ownerPin) => setState((s) => ({ ...s, ownerPin }))}
-              onUnlock={() => {
-                setOwnerOk(true);
-                if (gate === "add") setShowAdd(true);
-                else setShowStaff(true);
-                setGate(null);
-              }}
-              onCancel={() => setGate(null)}
-            />
-          )}
-
-          {showStaff && ownerOk && (
+          {showStaff && (
             <StaffSettings
               staff={STAFF}
               onChange={(staff) => setState((s) => ({ ...s, staff }))}
