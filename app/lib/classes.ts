@@ -5,7 +5,7 @@ import { fromKey } from "./tasks.ts";
 export type Mark = "출석" | "지각" | "결석";
 export const MARKS: Mark[] = ["출석", "지각", "결석"];
 
-// 수업 하나: 실장이 관리한다
+// 수업 하나: 실장님이 관리한다
 export type ClassProgram = {
   id: string;
   name: string; // 예: 위버지니어스, 스킬업

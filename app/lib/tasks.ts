@@ -13,12 +13,12 @@ export type Task = {
   assignee: string;
   kind: Kind;
   templateId?: string; // 고정 업무라면 어느 고정 업무에서 만들어졌는지
-  doneAt?: string; // 실장이 완료 체크한 시각 (ISO)
+  doneAt?: string; // 실장님이 완료 체크한 시각 (ISO)
   report?: string; // 미완료 시 전화 보고 내용
-  assigneeChanged?: boolean; // 실장이 그날만 담당자를 바꿨으면 true (고정 업무를 고쳐도 그대로 둔다)
+  assigneeChanged?: boolean; // 실장님이 그날만 담당자를 바꿨으면 true (고정 업무를 고쳐도 그대로 둔다)
 };
 
-// 실장이 관리하는 고정 업무 한 줄. 고른 요일마다 그날의 업무로 만들어진다.
+// 실장님이 관리하는 고정 업무 한 줄. 고른 요일마다 그날의 업무로 만들어진다.
 export type FixedTemplate = {
   id: string;
   section: Section;

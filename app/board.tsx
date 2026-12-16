@@ -6,6 +6,8 @@ import type { Student } from "./students";
 import Schedule from "./schedule";
 import Competitions, { COMPETITION_KEY } from "./competitions";
 import FixedTasks from "./fixed-tasks";
+import { OwnerGate, StaffSettings } from "./owner";
+import { DEFAULT_STAFF, OWNER, assigneeOptions, ownerName } from "./lib/staff";
 import { activeNames, saveStudent } from "./lib/students";
 import { asRecord, listOr, loadSaved, objectOr, type Loaded } from "./lib/storage";
 import StorageWarning from "./storage-warning";
@@ -39,7 +41,7 @@ type BoardState = {
   notes: Record<string, string>; // 날짜별 특이사항
   generated: string[]; // 고정 업무를 이미 만든 날짜
   startDate: string; // 업무보드를 쓰기 시작한 날
-  fixed: FixedTemplate[]; // 실장이 관리하는 고정 업무
+  fixed: FixedTemplate[]; // 실장님이 관리하는 고정 업무
   consults: Consult[]; // 선수단 단원·학부모 상담 기록
   logs: TrainingLog[]; // 단원 운동일지
   students: Student[]; // 단원 정보
@@ -49,11 +51,11 @@ type BoardState = {
   rollAdded: string[]; // 나중에 기본 반에 더한 반 중 이미 한 번 넣어 준 반 번호 (지운 반이 다시 생기지 않게)
   rollRecords: ClassRecord[]; // 날짜별 출석부 출석·지각·결석·이유
   staffLogs: StaffLog[]; // 위버지니어스 지도진 출근 날짜·시각·수업 내용
+  staff: string[]; // 담당자 명단 (실장님이 담당자 설정에서 고친다)
+  ownerPin?: string; // 실장님 비밀번호를 알아볼 수 없게 바꾼 값 (추가 지시·담당자 설정 잠금)
 };
 
 const STORAGE_KEY = "jidojin-board-v1";
-const ASSIGNEES = ["이감독", "허코치", "이감독, 허코치"];
-const STAFF = ["이감독", "허코치"]; // 수업 담당 지도진 선택지
 
 // 위버지니어스는 수업 출석 칸 없이 지도진 출근만 체크한다. 예전에 쌓인 출근 기록을 그대로 쓰려고 같은 번호를 쓴다
 const WEAVER_ID = "p1";
@@ -162,6 +164,7 @@ function seed(today: string): BoardState {
     rollAdded: ROLL_STEPS,
     rollRecords: [],
     staffLogs: [],
+    staff: DEFAULT_STAFF,
   };
 }
 
@@ -181,8 +184,9 @@ function load(today: string): Loaded<BoardState> {
           // 시작한 날이 없던 예전 데이터는 처음 업무를 만든 날을 시작한 날로 본다
           startDate: typeof saved.startDate === "string" ? saved.startDate : ([...generated].sort()[0] ?? today),
           fixed: listOr<FixedTemplate>(saved.fixed, DEFAULT_FIXED), // 고정 업무 관리가 생기기 전에 저장된 데이터
-          consults: listOr<Consult>(saved.consults),
-          logs: listOr<TrainingLog>(saved.logs),
+          // 예전에 "실장"으로 적힌 상담자·작성자는 "실장님"으로 바꿔 보여 준다
+          consults: listOr<Consult>(saved.consults).map((c) => ({ ...c, counselor: ownerName(c.counselor) })),
+          logs: listOr<TrainingLog>(saved.logs).map((l) => ({ ...l, writer: ownerName(l.writer) })),
           students: listOr<Student>(saved.students),
           // 수업 체크가 생기기 전에 저장된 데이터는 예시로 채운다. 위버지니어스 수업 출석 칸은 없앴으므로 목록에서 뺀다 (출근 기록은 그대로)
           programs: listOr<ClassProgram>(saved.programs, DEFAULT_PROGRAMS).filter((p) => !p.name.includes("위버지니어스")),
@@ -192,6 +196,8 @@ function load(today: string): Loaded<BoardState> {
           rollAdded: ROLL_STEPS,
           rollRecords: listOr<ClassRecord>(saved.rollRecords),
           staffLogs: listOr<StaffLog>(saved.staffLogs),
+          staff: listOr<string>(saved.staff, DEFAULT_STAFF).filter((n) => typeof n === "string" && n.trim()),
+          ownerPin: typeof saved.ownerPin === "string" ? saved.ownerPin : undefined,
         },
         today,
       );
@@ -210,10 +216,16 @@ export default function Board() {
   const [reportText, setReportText] = useState("");
   const [showAdd, setShowAdd] = useState(false);
   const [showFixed, setShowFixed] = useState(false);
+  const [showStaff, setShowStaff] = useState(false);
+  // 실장님 확인: 새로고침하면 다시 잠긴다. gate는 비밀번호를 묻는 중인 일
+  const [ownerOk, setOwnerOk] = useState(false);
+  const [gate, setGate] = useState<"add" | "staff" | null>(null);
   const [tab, setTab] = useState<"board" | "attendance" | "special" | "students" | "schedule" | "competitions">("board");
   const [scheduleKey, setScheduleKey] = useState(0);
 
   const board = state;
+  const STAFF = board.staff.length ? board.staff : DEFAULT_STAFF; // 수업·출석부·출근 담당 지도진 선택지
+  const ASSIGNEES = assigneeOptions(STAFF); // 업무 담당자 선택지
 
   useEffect(() => {
     // 원래 기록을 보관하지 못한 채 읽기에 실패했다면, 원래 기록을 지키기 위해 덮어쓰지 않는다
@@ -262,7 +274,17 @@ export default function Board() {
     setReportText("");
   };
 
+  // 추가 지시·담당자 설정은 실장님 확인 뒤에만 연다. 이미 확인했으면 바로 열고 닫는다
+  const openOwner = (what: "add" | "staff") => {
+    setShowFixed(false);
+    const open = what === "add" ? showAdd : showStaff;
+    setShowAdd(what === "add" ? !open && ownerOk : false);
+    setShowStaff(what === "staff" ? !open && ownerOk : false);
+    setGate(ownerOk || open ? null : what);
+  };
+
   const addTask = (form: FormData) => {
+    if (!ownerOk) return; // 실장님 확인 없이 지시를 넣지 않는다
     const content = String(form.get("content") || "").trim();
     if (!content) return;
     const task: Task = {
@@ -395,7 +417,7 @@ export default function Board() {
           {t.doneAt ? "✓ 완료" : "완료 체크"}
         </button>
         {t.doneAt ? (
-          <div className="mt-1 text-xs text-mute">실장 {stamp(t.doneAt)}</div>
+          <div className="mt-1 text-xs text-mute">{OWNER} {stamp(t.doneAt)}</div>
         ) : (
           <button
             onClick={() => {
@@ -561,6 +583,7 @@ export default function Board() {
           {dateHeader("단원·상담")}
           <Consults
             view={view}
+            writers={[OWNER, ...STAFF]}
             consults={board.consults}
             logs={board.logs}
             students={board.students}
@@ -670,6 +693,8 @@ export default function Board() {
                 onClick={() => {
                   setShowFixed((v) => !v);
                   setShowAdd(false);
+                  setShowStaff(false);
+                  setGate(null);
                 }}
                 aria-expanded={showFixed}
                 className="rounded-md px-3 py-1.5 text-sm font-semibold text-chung hover:bg-chung-soft"
@@ -677,15 +702,32 @@ export default function Board() {
                 고정 업무 관리
               </button>
               <button
-                onClick={() => {
-                  setShowAdd((v) => !v);
-                  setShowFixed(false);
-                }}
+                onClick={() => openOwner("staff")}
+                aria-expanded={showStaff}
+                className="rounded-md px-3 py-1.5 text-sm font-semibold text-chung hover:bg-chung-soft"
+              >
+                {ownerOk ? "" : "🔒 "}담당자 설정
+              </button>
+              <button
+                onClick={() => openOwner("add")}
                 aria-expanded={showAdd}
                 className="rounded-md bg-chung px-3 py-1.5 text-sm font-semibold text-paper hover:bg-chung-deep"
               >
-                {showAdd ? "닫기" : "+ 추가 지시"}
+                {showAdd ? "닫기" : `${ownerOk ? "" : "🔒 "}+ 추가 지시`}
               </button>
+              {ownerOk && (
+                <button
+                  onClick={() => {
+                    setOwnerOk(false);
+                    setShowAdd(false);
+                    setShowStaff(false);
+                  }}
+                  className="px-1 text-xs text-mute hover:text-ink"
+                  title="실장님 확인을 풀고 다시 잠급니다"
+                >
+                  잠그기
+                </button>
+              )}
             </div>
           </div>
 
@@ -698,7 +740,30 @@ export default function Board() {
             />
           )}
 
-          {showAdd && (
+          {gate && (
+            <OwnerGate
+              pinHash={board.ownerPin}
+              purpose={gate === "add" ? "추가 지시" : "담당자 설정"}
+              onSetPin={(ownerPin) => setState((s) => ({ ...s, ownerPin }))}
+              onUnlock={() => {
+                setOwnerOk(true);
+                if (gate === "add") setShowAdd(true);
+                else setShowStaff(true);
+                setGate(null);
+              }}
+              onCancel={() => setGate(null)}
+            />
+          )}
+
+          {showStaff && ownerOk && (
+            <StaffSettings
+              staff={STAFF}
+              onChange={(staff) => setState((s) => ({ ...s, staff }))}
+              onClose={() => setShowStaff(false)}
+            />
+          )}
+
+          {showAdd && ownerOk && (
             <form action={addTask} className="flex flex-wrap items-end gap-2 border-y border-line bg-mat px-4 py-3 text-sm">
               <label className="flex flex-col gap-1">
                 구분
@@ -739,7 +804,7 @@ export default function Board() {
                 <tr className="border-b border-line text-xs text-mute">
                   <th className="hidden w-56 px-3 py-2 text-left font-semibold sm:table-cell">반·시간</th>
                   <th className="px-3 py-2 text-left font-semibold">업무 내용과 담당자</th>
-                  <th className="w-32 px-3 py-2 font-semibold">실장 체크</th>
+                  <th className="w-32 px-3 py-2 font-semibold">{OWNER} 체크</th>
                 </tr>
               </thead>
               {SECTIONS.map((sec) => {

@@ -255,7 +255,7 @@ function MonthView({
   );
 }
 
-// 수업 관리: 수업 이름, 요일, 시간, 담당 지도진, 신청 단원을 실장이 정한다
+// 수업 관리: 수업 이름, 요일, 시간, 담당 지도진, 신청 단원을 실장님이 정한다
 function ManagePrograms({
   programs,
   staffList,

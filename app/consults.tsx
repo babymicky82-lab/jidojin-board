@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { OWNER } from "./lib/staff";
 import { StudentCard, StudentForm, type Student } from "./students";
 
 export type ConsultTarget = "선수단 단원" | "학부모";
@@ -30,7 +31,8 @@ export type TrainingLog = {
 };
 
 const TARGETS: ConsultTarget[] = ["선수단 단원", "학부모"];
-const STAFF = ["실장", "이감독", "허코치"];
+// 상담자·작성자 선택지: 실장님 + 담당자 명단
+const DEFAULT_WRITERS = [OWNER, "이감독", "허코치"];
 const CONDITIONS: Condition[] = ["좋음", "보통", "나쁨"];
 const CONDITION_STYLE: Record<Condition, string> = {
   좋음: "bg-chung-soft text-chung-deep",
@@ -59,6 +61,7 @@ type Props = {
   onAddLog: (l: Omit<TrainingLog, "id" | "date" | "createdAt">) => void;
   onDeleteLog: (id: string) => void;
   onSaveStudent: (s: Student, oldName?: string) => void;
+  writers?: string[]; // 상담자·작성자로 고를 이름 (실장님 + 담당자 명단)
 };
 
 type Panel = "consult" | "log" | "student" | "graduates" | null;
@@ -175,7 +178,7 @@ export default function Consults(p: Props) {
           <label className="flex flex-col gap-1">
             상담자
             <select name="counselor" className="field">
-              {STAFF.map((c) => (
+              {(p.writers ?? DEFAULT_WRITERS).map((c) => (
                 <option key={c}>{c}</option>
               ))}
             </select>
@@ -204,7 +207,7 @@ export default function Consults(p: Props) {
           <label className="flex flex-col gap-1">
             작성자
             <select name="writer" className="field">
-              {STAFF.map((c) => (
+              {(p.writers ?? DEFAULT_WRITERS).map((c) => (
                 <option key={c}>{c}</option>
               ))}
             </select>

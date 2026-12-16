@@ -12,7 +12,7 @@ const dongle = Dongle({ weight: ["400", "700"], subsets: ["latin"], variable: "-
 
 export const metadata: Metadata = {
   title: "지도진 업무보드",
-  description: "실장이 감독·코치의 하루 업무 완료를 체크하는 업무보드",
+  description: "실장님이 감독·코치의 하루 업무 완료를 체크하는 업무보드",
   appleWebApp: { title: "업무보드" }, // 휴대폰 홈 화면에 추가할 때 아이콘 아래 이름
 };
 

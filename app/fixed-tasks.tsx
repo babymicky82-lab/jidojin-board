@@ -10,7 +10,7 @@ type Props = {
   onClose: () => void;
 };
 
-// 고정 업무 관리: 매일(또는 고른 요일마다) 업무보드에 자동으로 들어갈 업무를 실장이 정한다
+// 고정 업무 관리: 매일(또는 고른 요일마다) 업무보드에 자동으로 들어갈 업무를 실장님이 정한다
 export default function FixedTasks({ templates, assignees, onChange, onClose }: Props) {
   const [editing, setEditing] = useState<string | "new" | null>(null);
 
