@@ -20,6 +20,7 @@ import type { ClassProgram, ClassRecord } from "./lib/classes";
 import {
   DEFAULT_FIXED,
   SECTIONS,
+  MAIN_SECTIONS,
   WEEK,
   addDays,
   applyTemplates,
@@ -924,6 +925,8 @@ export default function Board() {
               </thead>
               {SECTIONS.map((sec) => {
                 const rows = dayTasks.filter((t) => t.section === sec);
+                // 구매·상담 같은 구분은 그날 업무가 있을 때만 칸을 보여 준다
+                if (!rows.length && !MAIN_SECTIONS.includes(sec)) return null;
                 return (
                   <tbody key={sec}>
                     {bandRow(sec)}

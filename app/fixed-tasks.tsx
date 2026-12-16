@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { SECTIONS, WEEK, WEEK_ORDER, assigneeLabel, assigneeOn, newId, weekdayLabel, type FixedTemplate, type Section } from "./lib/tasks";
+import { MAIN_SECTIONS, SECTIONS, WEEK, WEEK_ORDER, assigneeLabel, assigneeOn, newId, weekdayLabel, type FixedTemplate, type Section } from "./lib/tasks";
 
 type Props = {
   templates: FixedTemplate[];
@@ -34,6 +34,7 @@ export default function FixedTasks({ templates, assignees, onChange, onClose }: 
 
       {SECTIONS.map((sec) => {
         const rows = templates.filter((t) => t.section === sec);
+        if (!rows.length && !MAIN_SECTIONS.includes(sec)) return null; // 고정 업무가 있는 구분만 보여 준다
         return (
           <div key={sec} className="mt-3">
             <h4 className="mb-1 text-sm font-bold">{sec}</h4>

@@ -1,7 +1,7 @@
 // 업무보드의 계산 규칙 모음. 화면 코드와 분리해 테스트할 수 있게 한다.
 // (node 내장 테스트가 그대로 읽을 수 있도록 enum 같은 TS 전용 문법은 쓰지 않는다)
 
-export type Section = "수업" | "홍보·마케팅";
+export type Section = "수업" | "홍보·마케팅" | "구매" | "상담" | "수련비" | "단원상담" | "학부모님상담" | "직접보고";
 export type Kind = "고정" | "추가";
 
 export type Task = {
@@ -30,7 +30,9 @@ export type FixedTemplate = {
   weekdays: number[]; // 0=일 … 6=토
 };
 
-export const SECTIONS: Section[] = ["수업", "홍보·마케팅"];
+export const SECTIONS: Section[] = ["수업", "홍보·마케팅", "구매", "상담", "수련비", "단원상담", "학부모님상담", "직접보고"];
+// 업무가 없어도 표에 늘 보이는 구분 (나머지는 업무가 있는 날만 보인다)
+export const MAIN_SECTIONS: Section[] = ["수업", "홍보·마케팅"];
 export const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
 // 요일 고르기 버튼은 월요일부터 보여 준다
 export const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
