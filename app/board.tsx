@@ -392,9 +392,11 @@ export default function Board() {
 
   // 업무 한 줄. 완료는 청, 미완료로 넘어온 줄은 홍으로 왼쪽 띠를 칠한다
   // 반복 체크에서 더 챙길 필요 없는 업무를 지운다 (그 업무가 생긴 날의 목록에서도 함께 빠진다)
+  // 묻는 창(confirm)은 휴대폰 앱 안 브라우저 등에서 안 뜨고 바로 "취소"가 되는 일이 있어서, 화면 안에서 한 번 더 묻는다
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const removeTask = (t: Task) => {
-    if (!confirm(`"${t.content}" 업무를 반복 체크에서 지울까요?\n${labelDate(t.date)} 업무 목록에서도 함께 빠지고, 되돌릴 수 없어요.`)) return;
     setState((s) => ({ ...s, tasks: s.tasks.filter((x) => x.id !== t.id) }));
+    setDeletingId(null);
   };
 
   const renderRow = (t: Task, carried: boolean) => (
@@ -536,14 +538,28 @@ export default function Board() {
             미완료 보고
           </button>
         )}
-        {carried && !t.doneAt && (
+        {carried && !t.doneAt && deletingId !== t.id && (
           <button
-            onClick={() => removeTask(t)}
-            className="mt-1 block w-full text-xs text-mute hover:text-hong hover:underline"
-            aria-label={`"${t.content}" 반복 체크에서 지우기`}
+            onClick={() => setDeletingId(t.id)}
+            className="mt-1.5 w-20 rounded-md border border-hong px-2 py-1 text-xs font-semibold text-hong hover:bg-hong-soft sm:w-24"
+            aria-label={`"${t.content}" 반복 체크에서 삭제`}
           >
-            지우기
+            🗑 삭제
           </button>
+        )}
+        {carried && !t.doneAt && deletingId === t.id && (
+          <div role="alert" className="mt-1.5 rounded-md border border-hong bg-hong-soft p-2 text-left text-xs whitespace-normal">
+            <p className="font-semibold text-hong-deep">정말 삭제할까요?</p>
+            <p className="mt-0.5 text-mute">{labelDate(t.date)} 업무 목록에서도 빠지고, 되돌릴 수 없어요.</p>
+            <div className="mt-1.5 flex gap-1.5">
+              <button onClick={() => removeTask(t)} className="flex-1 rounded bg-hong px-2 py-1 font-semibold text-paper hover:bg-hong-deep">
+                삭제
+              </button>
+              <button onClick={() => setDeletingId(null)} className="flex-1 rounded border border-line bg-paper px-2 py-1 text-mute hover:text-ink">
+                취소
+              </button>
+            </div>
+          </div>
         )}
       </td>
     </tr>
