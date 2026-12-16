@@ -617,11 +617,11 @@ export default function Board() {
       <header className="border-b border-line bg-paper text-ink">
         <div className="mx-auto flex max-w-5xl flex-wrap items-end justify-between gap-x-6 gap-y-2 px-4 pt-3">
           <div className="flex items-center gap-3 pb-3">
-            {/* 로고 그림에서 독수리 모양만 잘라 보여 준다 (밝은 머리줄이라 원래 검은색 그대로) */}
+            {/* 로고 그림에서 독수리 모양만 잘라 베이비블루로 보여 준다 */}
             <span className="relative block h-11 w-9 shrink-0 overflow-hidden" aria-hidden>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/brand/airkick-logo.gif"
+                src="/brand/airkick-logo-babyblue.png"
                 alt=""
                 className="absolute max-w-none"
                 style={{ width: 122, left: -45, top: -28 }}
