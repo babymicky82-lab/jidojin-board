@@ -311,6 +311,22 @@ export default function Board() {
     setGate(ownerOk || showStaff ? null : "staff");
   };
 
+  // 표 안에서 바로 적기 (홍보·마케팅): 채널은 비워도 되고, 업무 내용이 있어야 넣는다
+  const quickAdd = (form: FormData, section: Section) => {
+    const content = String(form.get("content") || "").trim();
+    if (!content) return;
+    const task: Task = {
+      id: newId(),
+      date: view,
+      section,
+      slot: String(form.get("slot") || "").trim() || "직접 입력",
+      content,
+      assignee: String(form.get("assignee")),
+      kind: "추가",
+    };
+    setState((s) => ({ ...s, tasks: [...s.tasks, task] }));
+  };
+
   const addTask = (form: FormData) => {
     const content = String(form.get("content") || "").trim();
     if (!content) return;
@@ -918,7 +934,32 @@ export default function Board() {
                         <td colSpan={3} className="px-3 py-3 text-sm text-mute">
                           {beforeStart
                             ? `업무보드를 쓰기 시작한 ${labelDate(board.startDate)} 이전이라 기록이 없습니다.`
-                            : `이날 ${sec} 업무가 없습니다. 위의 추가 지시로 넣을 수 있어요.`}
+                            : sec === "홍보·마케팅"
+                              ? "이날 홍보·마케팅 업무가 없습니다. 아래 칸에 바로 적어 넣을 수 있어요."
+                              : `이날 ${sec} 업무가 없습니다. 위의 추가 지시로 넣을 수 있어요.`}
+                        </td>
+                      </tr>
+                    )}
+                    {/* 홍보·마케팅은 표 안에서 바로 적어 넣는다 */}
+                    {sec === "홍보·마케팅" && !beforeStart && (
+                      <tr className="border-t border-line bg-mat/60">
+                        <td colSpan={3} className="px-3 py-2">
+                          <form action={(form) => quickAdd(form, "홍보·마케팅")} className="flex flex-wrap items-center gap-2 text-sm">
+                            <span className="font-semibold text-chung-deep">+ 바로 적기</span>
+                            <input name="slot" list="marketing-slots" placeholder="채널 (예: 인스타그램)" aria-label="홍보 채널" className="field w-44" />
+                            <datalist id="marketing-slots">
+                              {Array.from(new Set(board.tasks.filter((t) => t.section === "홍보·마케팅").map((t) => t.slot))).map((x) => (
+                                <option key={x} value={x} />
+                              ))}
+                            </datalist>
+                            <input name="content" required placeholder="홍보·마케팅 업무 내용" aria-label="홍보·마케팅 업무 내용" className="field min-w-48 flex-1" />
+                            <select name="assignee" aria-label="담당자" className="field">
+                              {ASSIGNEES.map((a) => (
+                                <option key={a}>{a}</option>
+                              ))}
+                            </select>
+                            <button className="rounded-md bg-chung px-3 py-1.5 font-semibold text-paper hover:bg-chung-deep">넣기</button>
+                          </form>
                         </td>
                       </tr>
                     )}
