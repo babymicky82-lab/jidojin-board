@@ -17,9 +17,13 @@ export type Student = {
   note?: string; // 특이사항
   medical?: string; // 병원 진료 내용
   graduated?: string; // 졸업한 날 (YYYY-MM-DD). 있으면 졸업생
+  group?: string; // 반 (초등부·주니어시범단·선수단·취미반·성인부·품단증반·기타)
 };
 
-type Field = { key: Exclude<keyof Student, "name" | "photo" | "graduated">; label: string; placeholder: string; long?: boolean };
+// 단원이 다니는 반 고르기
+export const STUDENT_GROUPS = ["초등부", "주니어시범단", "선수단", "취미반", "성인부", "품단증반", "기타"];
+
+type Field = { key: Exclude<keyof Student, "name" | "photo" | "graduated" | "group">; label: string; placeholder: string; long?: boolean };
 
 const BASIC: Field[] = [
   { key: "school", label: "소속 학교", placeholder: "예: OO중학교 2학년" },
@@ -85,6 +89,7 @@ export function StudentCard({ student, onEdit }: { student: Student; onEdit: () 
               🎓 졸업 {s.graduated.replaceAll("-", ".")}
             </span>
           )}
+          {s.group && <span className="rounded-full border border-chung px-2 py-0.5 text-xs font-semibold text-chung-deep">{s.group}</span>}
           {s.school && <span className="text-mute">{s.school}</span>}
           <button onClick={onEdit} className="ml-auto text-xs text-chung hover:underline">
             단원 정보 수정
@@ -237,6 +242,15 @@ export function StudentForm({
                 {nameError}
               </span>
             )}
+          </label>
+          <label className="flex flex-col gap-1">
+            반
+            <select value={draft.group ?? ""} onChange={(e) => set("group", e.target.value)} className="field">
+              <option value="">반 고르기</option>
+              {[...new Set([...STUDENT_GROUPS, ...(draft.group ? [draft.group] : [])])].map((g) => (
+                <option key={g}>{g}</option>
+              ))}
+            </select>
           </label>
           {BASIC.map(input)}
           <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
