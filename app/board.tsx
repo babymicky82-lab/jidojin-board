@@ -216,6 +216,8 @@ export default function Board() {
   const [view, setView] = useState(today);
   const [reportingId, setReportingId] = useState<string | null>(null);
   const [reportText, setReportText] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null); // 업무 내용을 고치는 중인 줄
+  const [editText, setEditText] = useState("");
   const [showAdd, setShowAdd] = useState(false);
   const [showFixed, setShowFixed] = useState(false);
   const [showStaff, setShowStaff] = useState(false);
@@ -282,23 +284,34 @@ export default function Board() {
     setJustDone(null);
   };
 
+  // 업무 내용 저장: 비어 있으면 저장하지 않는다. 고정 업무는 그날 것만 바뀐다
+  const saveContent = (t: Task) => {
+    const content = editText.trim();
+    if (content && content !== t.content) update(t.id, { content, edited: true });
+    setEditingId(null);
+  };
+
   const saveReport = (id: string) => {
     update(id, { report: reportText.trim() || undefined });
     setReportingId(null);
     setReportText("");
   };
 
-  // 추가 지시·담당자 설정은 실장님 확인 뒤에만 연다. 이미 확인했으면 바로 열고 닫는다
+  // 추가 지시는 바로 연다. 담당자 설정만 실장님 확인 뒤에 연다
   const openOwner = (what: "add" | "staff") => {
     setShowFixed(false);
-    const open = what === "add" ? showAdd : showStaff;
-    setShowAdd(what === "add" ? !open && ownerOk : false);
-    setShowStaff(what === "staff" ? !open && ownerOk : false);
-    setGate(ownerOk || open ? null : what);
+    if (what === "add") {
+      setShowAdd((v) => !v);
+      setShowStaff(false);
+      setGate(null);
+      return;
+    }
+    setShowAdd(false);
+    setShowStaff(!showStaff && ownerOk);
+    setGate(ownerOk || showStaff ? null : "staff");
   };
 
   const addTask = (form: FormData) => {
-    if (!ownerOk) return; // 실장님 확인 없이 지시를 넣지 않는다
     const content = String(form.get("content") || "").trim();
     if (!content) return;
     const task: Task = {
@@ -368,14 +381,46 @@ export default function Board() {
           )}
         </div>
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <span
-            className={`rounded-md px-1.5 py-px text-xs font-bold ${
-              t.kind === "고정" ? "border border-line text-mute" : "bg-chung-soft text-chung-deep"
-            }`}
-          >
-            {t.kind}
-          </span>
-          <span className={t.doneAt ? "text-mute line-through decoration-mute/60" : "font-medium"}>{t.content}</span>
+          {t.kind === "추가" && <span className="rounded-md bg-chung-soft px-1.5 py-px text-xs font-bold text-chung-deep">추가</span>}
+          {/* 2) 업무 내용 직접 고치기: 연필을 누르면 칸이 열리고, Enter나 저장으로 그날 업무에 반영한다 */}
+          {editingId === t.id ? (
+            <span className="flex min-w-60 flex-1 items-center gap-1.5">
+              <input
+                autoFocus
+                value={editText}
+                onChange={(e) => setEditText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") saveContent(t);
+                  if (e.key === "Escape") setEditingId(null);
+                }}
+                aria-label="업무 내용"
+                className="field flex-1 text-sm"
+              />
+              <button onClick={() => saveContent(t)} className="rounded-md bg-chung px-2.5 py-1 text-sm font-semibold text-paper hover:bg-chung-deep">
+                저장
+              </button>
+              <button onClick={() => setEditingId(null)} className="px-1 text-sm text-mute">
+                취소
+              </button>
+            </span>
+          ) : (
+            <>
+              <span className={t.doneAt ? "text-mute line-through decoration-mute/60" : "font-medium"}>{t.content}</span>
+              {!t.doneAt && (
+                <button
+                  onClick={() => {
+                    setEditingId(t.id);
+                    setEditText(t.content);
+                  }}
+                  className="text-xs text-mute hover:text-chung"
+                  aria-label={`"${t.content}" 업무 내용 고치기`}
+                  title="업무 내용 고치기 (이날 업무만 바뀝니다)"
+                >
+                  ✏️
+                </button>
+              )}
+            </>
+          )}
           {t.doneAt ? (
             <span className="text-sm text-mute">{t.assignee}</span>
           ) : (
@@ -768,13 +813,12 @@ export default function Board() {
                 aria-expanded={showAdd}
                 className="rounded-md bg-chung px-3 py-1.5 text-sm font-semibold text-paper hover:bg-chung-deep"
               >
-                {showAdd ? "닫기" : `${ownerOk ? "" : "🔒 "}+ 추가 지시`}
+                {showAdd ? "닫기" : "+ 추가 지시"}
               </button>
               {ownerOk && (
                 <button
                   onClick={() => {
                     setOwnerOk(false);
-                    setShowAdd(false);
                     setShowStaff(false);
                   }}
                   className="px-1 text-xs text-mute hover:text-ink"
@@ -818,7 +862,7 @@ export default function Board() {
             />
           )}
 
-          {showAdd && ownerOk && (
+          {showAdd && (
             <form action={addTask} className="flex flex-wrap items-end gap-2 border-y border-line bg-mat px-4 py-3 text-sm">
               <label className="flex flex-col gap-1">
                 구분

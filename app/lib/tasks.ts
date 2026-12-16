@@ -16,6 +16,7 @@ export type Task = {
   doneAt?: string; // 실장님이 완료 체크한 시각 (ISO)
   report?: string; // 미완료 시 전화 보고 내용
   assigneeChanged?: boolean; // 실장님이 그날만 담당자를 바꿨으면 true (고정 업무를 고쳐도 그대로 둔다)
+  edited?: boolean; // 그날 업무 내용을 직접 고쳤으면 true (고정 업무를 고쳐도 그대로 둔다)
 };
 
 // 실장님이 관리하는 고정 업무 한 줄. 고른 요일마다 그날의 업무로 만들어진다.
@@ -144,7 +145,7 @@ export function applyTemplates(
 ): Task[] {
   const future = generated.filter((d) => d > today);
   if (!future.length) return tasks;
-  const untouched = (t: Task) => t.kind === "고정" && !t.doneAt && !t.report && !t.assigneeChanged;
+  const untouched = (t: Task) => t.kind === "고정" && !t.doneAt && !t.report && !t.assigneeChanged && !t.edited;
   const kept = tasks.filter((t) => !(t.date > today && untouched(t)));
   const added = future.flatMap((d) =>
     fixedTasksFor(templates, d, makeId).filter(

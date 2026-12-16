@@ -99,3 +99,12 @@ test("그날만 담당자를 바꾼 내일 업무는 고정 업무를 고쳐도 
   assert.equal(out.length, 1);
   assert.equal(out[0].assignee, "허코치");
 });
+
+test("그날 업무 내용을 직접 고친 내일 업무는 고정 업무를 고쳐도 그대로 남는다", () => {
+  const TUE = "2026-12-15", WED = "2026-12-16";
+  const f: FixedTemplate = { id: "s2", section: "수업", slot: "선수단", content: "연습", assignee: "이감독", weekdays: [3] };
+  const wed = { ...fixedTasksFor([f], WED, id)[0], content: "직접 고친 연습", edited: true };
+  const out = applyTemplates([wed], [TUE, WED], [{ ...f, content: "바뀐 연습" }], TUE, id);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].content, "직접 고친 연습");
+});
