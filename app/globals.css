@@ -57,6 +57,18 @@ body {
   word-break: keep-all; /* 한글 단어가 줄 끝에서 중간에 끊기지 않게 */
 }
 
+/* 모든 화면에 에어킥 독수리 로고를 베이비블루로 연하게 깔아 둔다.
+   화면 가운데에 고정되어 스크롤해도 그 자리에 있고, 누르거나 글자를 읽는 데는 방해하지 않는다 */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  background: url("/brand/airkick-watermark.png") center 58% / min(70vw, 460px) auto no-repeat;
+  opacity: 0.14;
+}
+
 /* 날짜·제목: 동글의 진짜 굵은 글씨(700)를 쓴다 */
 .font-display {
   font-family: var(--font-display);
